@@ -8,6 +8,7 @@ import { MainLayout } from '@/components/layout'
 import Login from '@/pages/auth/Login'
 import Dashboard from '@/pages/shared/Dashboard'
 import Documents from '@/pages/shared/Documents'
+import DocumentDetail from '@/pages/shared/DocumentDetail'
 import ForbiddenPage from '@/pages/shared/ForbiddenPage'
 import NotFoundPage from '@/pages/shared/NotFoundPage'
 import PlaceholderPage from '@/pages/shared/PlaceholderPage'
@@ -27,15 +28,7 @@ export default function AppRoutes() {
           {/* Shared routes (all authenticated users) */}
           <Route path="/" element={<Dashboard />} />
           <Route path="/documents" element={<Documents />} />
-          <Route
-            path="/documents/:id"
-            element={
-              <PlaceholderPage
-                title="Détail du document"
-                description="Historique des versions, prévisualisation et gestion des accès"
-              />
-            }
-          />
+          <Route path="/documents/:id" element={<DocumentDetail />} />
           <Route
             path="/notifications"
             element={

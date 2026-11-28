@@ -39,6 +39,7 @@ import FolderTree from '@/components/folders/FolderTree'
 import DocumentCard from '@/components/documents/DocumentCard'
 import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
 import FloatingActionBar from '@/components/documents/FloatingActionBar'
+import UploadDrawer from '@/components/documents/UploadDrawer'
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -525,91 +526,13 @@ export default function Documents() {
         onClearSelection={() => setSelectedIds([])}
       />
 
-      {/* ── Upload Modal ── */}
-      <Modal
+      {/* ── Upload Drawer ── */}
+      <UploadDrawer
         isOpen={showUploadModal}
         onClose={() => setShowUploadModal(false)}
-        title="Téléverser un nouveau document"
-        description="Le document sera créé avec le statut 'pending' jusqu'à validation hiérarchique."
-      >
-        <form onSubmit={handleCreateDocument} className="space-y-4 pt-2">
-          <Input
-            label="Titre du document"
-            placeholder="ex: Contrat de prestation 2026"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            required
-          />
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              Dossier de destination
-            </label>
-            <select
-              value={newFolderId}
-              onChange={(e) => setNewFolderId(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-              required
-            >
-              <option value="">Sélectionner un dossier...</option>
-              {folders.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name} ({f.department_name})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                Format de fichier
-              </label>
-              <select
-                value={newType}
-                onChange={(e) => setNewType(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-              >
-                <option value="pdf">PDF Document (.pdf)</option>
-                <option value="xlsx">Tableur Excel (.xlsx)</option>
-                <option value="docx">Document Word (.docx)</option>
-                <option value="pptx">Présentation (.pptx)</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5 flex flex-col justify-end">
-              <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900">
-                <input
-                  type="checkbox"
-                  checked={newConfidential}
-                  onChange={(e) => setNewConfidential(e.target.checked)}
-                  className="h-4 w-4 rounded text-primary-600 focus:ring-primary-500 border-slate-300 dark:border-slate-700"
-                />
-                <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                  Confidentiel
-                </span>
-              </label>
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShowUploadModal(false)}
-            >
-              Annuler
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              loading={createDocMutation.isPending}
-            >
-              Téléverser pour validation
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        folders={folders}
+        defaultFolderId={folderParam}
+      />
     </div>
   )
 }
