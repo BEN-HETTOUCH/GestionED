@@ -1120,11 +1120,19 @@ export const handlers = [
     const auth = requireAuth(request)
     if (auth.error) return auth.error
 
-    if (auth.user.role !== 'super_admin') {
-      return err('Seul le Super Administrateur peut consulter le journal d\'audit complet.', null, 403)
+    let entries = [...store.auditLog]
+
+    if (auth.user.role === 'admin_dept') {
+      // Admin dept sees audit entries for their department members or docs
+      const deptUserIds = store.users.filter((u) => u.department_id === auth.user.department_id).map((u) => u.id)
+      const deptDocIds = store.documents.filter((d) => d.department_id === auth.user.department_id).map((d) => d.id)
+      entries = entries.filter((e) => deptUserIds.includes(e.user_id) || (e.document_id && deptDocIds.includes(e.document_id)))
+    } else if (auth.user.role === 'employe') {
+      // Employee sees entries concerning their own actions or documents
+      entries = entries.filter((e) => e.user_id === auth.user.id || (e.document_id && store.documents.find((d) => d.id === e.document_id)?.owner_id === auth.user.id))
     }
 
-    const enriched = [...store.auditLog]
+    const enriched = entries
       .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
       .map((entry) => {
         const user = store.users.find((u) => u.id === entry.user_id)

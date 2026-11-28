@@ -6,6 +6,7 @@ import RoleRoute from './RoleRoute'
 // Layout & Pages
 import { MainLayout } from '@/components/layout'
 import Login from '@/pages/auth/Login'
+import Dashboard from '@/pages/shared/Dashboard'
 import ForbiddenPage from '@/pages/shared/ForbiddenPage'
 import NotFoundPage from '@/pages/shared/NotFoundPage'
 import PlaceholderPage from '@/pages/shared/PlaceholderPage'
@@ -23,15 +24,7 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
           {/* Shared routes (all authenticated users) */}
-          <Route
-            path="/"
-            element={
-              <PlaceholderPage
-                title="Tableau de bord"
-                description="Vue d'ensemble de vos activités, statistiques et alertes documentaires"
-              />
-            }
-          />
+          <Route path="/" element={<Dashboard />} />
           <Route
             path="/documents"
             element={
