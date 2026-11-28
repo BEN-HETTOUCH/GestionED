@@ -1,0 +1,61 @@
+import { useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Outlet, useLocation } from 'react-router-dom'
+import Sidebar from './Sidebar'
+import Navbar from './Navbar'
+
+// Map path to French Title and Breadcrumbs
+const ROUTE_INFO = {
+  '/': { title: 'Tableau de bord', breadcrumb: ['Accueil', 'Dashboard'] },
+  '/documents': { title: 'Documents', breadcrumb: ['Accueil', 'Gestion des documents'] },
+  '/notifications': { title: 'Notifications', breadcrumb: ['Accueil', 'Centre de notifications'] },
+  '/profile': { title: 'Mon Profil', breadcrumb: ['Accueil', 'Paramètres', 'Profil'] },
+  '/validations': { title: 'Validations en attente', breadcrumb: ['Administration', 'Validations'] },
+  '/employees': { title: 'Gestion des Employés', breadcrumb: ['Administration', 'Collaborateurs'] },
+  '/grant-access': { title: 'Attribution d\'accès', breadcrumb: ['Administration', 'Accès temporaires'] },
+  '/cross-dept': { title: 'Accès inter-département', breadcrumb: ['Administration', 'Cross-département'] },
+  '/departments': { title: 'Gestion des Départements', breadcrumb: ['Super Admin', 'Départements'] },
+  '/cross-dept-requests': { title: 'Demandes inter-départementales', breadcrumb: ['Super Admin', 'Arbitrages'] },
+  '/audit': { title: 'Journal d\'audit global', breadcrumb: ['Super Admin', 'Sécurité & Audit'] },
+  '/design-system': { title: 'Design System & UI Kit', breadcrumb: ['Développement', 'UI Components'] },
+}
+
+export default function MainLayout() {
+  const [collapsed, setCollapsed] = useState(false)
+  const location = useLocation()
+
+  const currentInfo =
+    ROUTE_INFO[location.pathname] || {
+      title: 'Gestion Électronique des Documents',
+      breadcrumb: ['Accueil'],
+    }
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans">
+      {/* Collapsible Sidebar */}
+      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+
+      {/* Main Content Area */}
+      <div className="flex flex-col flex-1 min-w-0 h-screen overflow-hidden">
+        {/* Top Navbar */}
+        <Navbar title={currentInfo.title} breadcrumb={currentInfo.breadcrumb} />
+
+        {/* Scrollable Page Outlet with Animated Page Transition */}
+        <main className="flex-1 overflow-y-auto">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              className="h-full"
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  )
+}
