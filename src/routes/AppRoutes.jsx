@@ -7,6 +7,7 @@ import RoleRoute from './RoleRoute'
 import { MainLayout } from '@/components/layout'
 import Login from '@/pages/auth/Login'
 import Dashboard from '@/pages/shared/Dashboard'
+import Documents from '@/pages/shared/Documents'
 import ForbiddenPage from '@/pages/shared/ForbiddenPage'
 import NotFoundPage from '@/pages/shared/NotFoundPage'
 import PlaceholderPage from '@/pages/shared/PlaceholderPage'
@@ -25,15 +26,7 @@ export default function AppRoutes() {
         <Route element={<MainLayout />}>
           {/* Shared routes (all authenticated users) */}
           <Route path="/" element={<Dashboard />} />
-          <Route
-            path="/documents"
-            element={
-              <PlaceholderPage
-                title="Documents"
-                description="Consultez, téléversez et gérez les documents selon vos permissions"
-              />
-            }
-          />
+          <Route path="/documents" element={<Documents />} />
           <Route
             path="/documents/:id"
             element={
