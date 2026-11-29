@@ -11,8 +11,11 @@ import Documents from '@/pages/shared/Documents'
 import DocumentDetail from '@/pages/shared/DocumentDetail'
 import MyAccess from '@/pages/shared/MyAccess'
 import MyRequests from '@/pages/shared/MyRequests'
+import Notifications from '@/pages/shared/Notifications'
 import Validations from '@/pages/admin-dept/Validations'
 import GrantAccess from '@/pages/admin-dept/GrantAccess'
+import CrossDept from '@/pages/admin-dept/CrossDept'
+import CrossDeptRequests from '@/pages/super-admin/CrossDeptRequests'
 import ForbiddenPage from '@/pages/shared/ForbiddenPage'
 import NotFoundPage from '@/pages/shared/NotFoundPage'
 import PlaceholderPage from '@/pages/shared/PlaceholderPage'
@@ -35,15 +38,7 @@ export default function AppRoutes() {
           <Route path="/documents/:id" element={<DocumentDetail />} />
           <Route path="/my-access" element={<MyAccess />} />
           <Route path="/my-requests" element={<MyRequests />} />
-          <Route
-            path="/notifications"
-            element={
-              <PlaceholderPage
-                title="Notifications"
-                description="Consultez l'historique de vos alertes, demandes de validation et accès"
-              />
-            }
-          />
+          <Route path="/notifications" element={<Notifications />} />
           <Route
             path="/profile"
             element={
@@ -74,15 +69,7 @@ export default function AppRoutes() {
               }
             />
             <Route path="/grant-access" element={<GrantAccess />} />
-            <Route
-              path="/cross-dept"
-              element={
-                <PlaceholderPage
-                  title="Accès inter-département"
-                  description="Initiez et suivez les demandes d'accès à des documents d'autres départements"
-                />
-              }
-            />
+            <Route path="/cross-dept" element={<CrossDept />} />
           </Route>
 
           {/* Super admin only routes */}
@@ -96,15 +83,7 @@ export default function AppRoutes() {
                 />
               }
             />
-            <Route
-              path="/cross-dept-requests"
-              element={
-                <PlaceholderPage
-                  title="Demandes inter-départementales"
-                  description="Arbitrez et approuvez les demandes d'accès entre départements"
-                />
-              }
-            />
+            <Route path="/cross-dept-requests" element={<CrossDeptRequests />} />
             <Route
               path="/audit"
               element={
