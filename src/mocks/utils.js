@@ -58,7 +58,7 @@ export function paginate(arr, sp) {
 
 /** Filter documents the user is allowed to see */
 export function visibleDocs(user) {
-  const docs = store.documents
+  const docs = store.documents.filter((d) => !d.deleted_at)
   if (user.role === 'super_admin') return docs
   if (user.role === 'admin_dept')  return docs.filter((d) => d.department_id === user.department_id)
 
@@ -89,13 +89,17 @@ export function enrichDoc(doc) {
 }
 
 /** Add an audit log entry */
-export function audit(userId, action, documentId, details) {
+export function audit(userId, action, documentId, details, extra = {}) {
   store.auditLog.push({
     id: store.ids.auditLog++,
     user_id: userId,
     action,
     document_id: documentId ?? null,
     details,
+    ip_address: extra.ip_address || '192.168.1.' + Math.floor(10 + Math.random() * 80),
+    user_agent: extra.user_agent || navigator.userAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+    before_state: extra.before_state || null,
+    after_state: extra.after_state || null,
     created_at: new Date().toISOString(),
   })
 }

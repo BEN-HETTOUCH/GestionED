@@ -1315,15 +1315,222 @@ export const handlers = [
       .map((entry) => {
         const user = store.users.find((u) => u.id === entry.user_id)
         const doc = entry.document_id ? store.documents.find((d) => d.id === entry.document_id) : null
+        const dept = user?.department_id ? store.departments.find((dep) => dep.id === user.department_id) : null
         return {
           ...entry,
           user_name: user?.name ?? 'Inconnu',
           user_email: user?.email ?? '',
           user_role: user?.role ?? '',
+          department_id: user?.department_id ?? null,
+          department_name: dept?.name ?? 'Direction Générale',
           document_title: doc?.title ?? null,
         }
       })
 
     return ok(enriched)
+  }),
+
+  // ── TRASH: GET /documents/trash ───────────────────────────────────
+  http.get(`${BASE}/documents/trash`, async ({ request }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    let trashed = store.documents.filter((d) => !!d.deleted_at)
+
+    if (auth.user.role === 'admin_dept') {
+      trashed = trashed.filter((d) => d.department_id === auth.user.department_id)
+    } else if (auth.user.role === 'employe') {
+      trashed = trashed.filter((d) => d.owner_id === auth.user.id)
+    }
+
+    const enriched = trashed.map((doc) => {
+      const deleter = store.users.find((u) => u.id === doc.deleted_by)
+      const dept = store.departments.find((d) => d.id === doc.department_id)
+      return {
+        ...doc,
+        deleted_by_name: deleter?.name ?? 'Administration',
+        deleted_by_email: deleter?.email ?? '',
+        department_name: dept?.name ?? '',
+      }
+    })
+
+    return ok(enriched)
+  }),
+
+  // ── TRASH: POST /documents/:id/restore ────────────────────────────
+  http.post(`${BASE}/documents/:id/restore`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    const docId = parseInt(params.id, 10)
+    const doc = store.documents.find((d) => d.id === docId)
+    if (!doc) return err('Document non trouvé.', null, 404)
+
+    if (auth.user.role === 'admin_dept' && doc.department_id !== auth.user.department_id) {
+      return err('Vous ne pouvez restaurer que les documents de votre département.', null, 403)
+    }
+
+    doc.deleted_at = null
+    doc.deleted_by = null
+    doc.updated_at = new Date().toISOString()
+
+    audit(auth.user.id, 'document.restore', doc.id, `Document restauré — ${doc.title}`, {
+      after_state: { status: doc.status, title: doc.title },
+    })
+
+    return ok(enrichDoc(doc), 'Document restauré avec succès.')
+  }),
+
+  // ── TRASH: DELETE /documents/:id/permanent ────────────────────────
+  http.delete(`${BASE}/documents/:id/permanent`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    // Permanent delete only for admins (super_admin or admin_dept for their dept)
+    if (auth.user.role !== 'super_admin' && auth.user.role !== 'admin_dept') {
+      return err('Seuls les administrateurs peuvent supprimer définitivement un document.', null, 403)
+    }
+
+    const docId = parseInt(params.id, 10)
+    const index = store.documents.findIndex((d) => d.id === docId)
+    if (index === -1) return err('Document non trouvé.', null, 404)
+
+    const doc = store.documents[index]
+    if (auth.user.role === 'admin_dept' && doc.department_id !== auth.user.department_id) {
+      return err('Action non autorisée sur un document d\'un autre département.', null, 403)
+    }
+
+    store.documents.splice(index, 1)
+
+    // Remove associated versions, grants
+    store.versions = store.versions.filter((v) => v.document_id !== docId)
+    store.accessGrants = store.accessGrants.filter((g) => g.document_id !== docId)
+
+    audit(auth.user.id, 'document.permanent_delete', null, `Suppression définitive — ${doc.title}`, {
+      before_state: { title: doc.title, id: doc.id },
+    })
+
+    return ok(null, 'Document supprimé définitivement.')
+  }),
+
+  // ── PROFILE: PUT /profile ─────────────────────────────────────────
+  http.put(`${BASE}/profile`, async ({ request }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    const body = await request.json().catch(() => ({}))
+    const { name, email } = body
+
+    if (!name || !email) {
+      return err('Le nom et l\'adresse email sont requis.', {
+        name: !name ? ['Le nom est requis.'] : undefined,
+        email: !email ? ['L\'email est requis.'] : undefined,
+      })
+    }
+
+    const targetUser = store.users.find((u) => u.id === auth.user.id)
+    if (!targetUser) return err('Utilisateur introuvable.', null, 404)
+
+    const prevEmail = targetUser.email
+    targetUser.name = name.trim()
+    targetUser.email = email.trim()
+
+    audit(auth.user.id, 'profile.update', null, `Mise à jour des informations personnelles`, {
+      before_state: { email: prevEmail },
+      after_state: { name: targetUser.name, email: targetUser.email },
+    })
+
+    return ok(safeUser(targetUser), 'Profil mis à jour avec succès.')
+  }),
+
+  // ── SECURITY: PUT /profile/password ───────────────────────────────
+  http.put(`${BASE}/profile/password`, async ({ request }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    const body = await request.json().catch(() => ({}))
+    const { current_password, new_password } = body
+
+    if (!current_password || !new_password) {
+      return err('Veuillez renseigner le mot de passe actuel et le nouveau mot de passe.', null, 422)
+    }
+
+    const targetUser = store.users.find((u) => u.id === auth.user.id)
+    if (!targetUser) return err('Utilisateur introuvable.', null, 404)
+
+    if (targetUser.password !== current_password) {
+      return err('Le mot de passe actuel est incorrect.', {
+        current_password: ['Mot de passe actuel incorrect.'],
+      }, 422)
+    }
+
+    targetUser.password = new_password
+
+    audit(auth.user.id, 'security.password_change', null, 'Modification du mot de passe')
+
+    return ok(null, 'Mot de passe modifié avec succès.')
+  }),
+
+  // ── SESSIONS: GET /profile/sessions ───────────────────────────────
+  http.get(`${BASE}/profile/sessions`, async ({ request }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    let userSessions = store.activeSessions.filter((s) => s.user_id === auth.user.id)
+    if (userSessions.length === 0) {
+      userSessions = [
+        {
+          id: 'sess_curr_' + auth.user.id,
+          token: 'active_token',
+          user_id: auth.user.id,
+          ip_address: '192.168.1.42',
+          device: navigator.userAgent.includes('Mac') ? 'MacBook Pro — Chrome (macOS)' : 'PC Bureau — Chrome 120 (Windows 11)',
+          is_current: true,
+          last_active: new Date().toISOString(),
+        },
+      ]
+      store.activeSessions.push(...userSessions)
+    }
+
+    return ok(userSessions)
+  }),
+
+  // ── SESSIONS: DELETE /profile/sessions/:id ─────────────────────────
+  http.delete(`${BASE}/profile/sessions/:id`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    const sessId = params.id
+    const index = store.activeSessions.findIndex((s) => s.id === sessId && s.user_id === auth.user.id)
+    if (index !== -1) {
+      store.activeSessions.splice(index, 1)
+    }
+
+    audit(auth.user.id, 'security.session_revoke', null, `Session ${sessId} déconnectée`)
+
+    return ok(null, 'Session déconnectée.')
+  }),
+
+  // ── SESSIONS: DELETE /profile/sessions ─────────────────────────────
+  http.delete(`${BASE}/profile/sessions`, async ({ request }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    // Keep only the current session
+    store.activeSessions = store.activeSessions.filter(
+      (s) => s.user_id !== auth.user.id || s.is_current
+    )
+
+    audit(auth.user.id, 'security.sessions_revoke_all', null, 'Déconnexion de toutes les autres sessions')
+
+    return ok(null, 'Toutes les autres sessions ont été déconnectées.')
   }),
 ]

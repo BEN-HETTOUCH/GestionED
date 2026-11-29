@@ -5,4 +5,7 @@ export const documentsApi = {
   getById: (id) => api.get(`/documents/${id}`),
   create: (data) => api.post('/documents', data),
   createVersion: (id, data) => api.post(`/documents/${id}/versions`, data),
+  getTrash: () => api.get('/documents/trash'),
+  restore: (id) => api.post(`/documents/${id}/restore`),
+  permanentDelete: (id) => api.delete(`/documents/${id}/permanent`),
 }

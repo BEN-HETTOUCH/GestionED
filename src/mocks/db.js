@@ -196,23 +196,37 @@ const extensionRequests = [
 
 // ── AUDIT LOG ─────────────────────────────────────────────────
 const auditLog = [
-  { id:1,  user_id:5,  action:'document.upload',     document_id:5,    details:'Téléversement initial — Support formation Excel avancé',  created_at:daysAgo(1)   },
-  { id:2,  user_id:1,  action:'auth.login',           document_id:null, details:'Connexion réussie (super_admin)',                         created_at:daysAgo(0.1) },
-  { id:3,  user_id:2,  action:'document.validate',    document_id:1,    details:'Document validé — Contrat CDI Pierre Martin',             created_at:daysAgo(5)   },
-  { id:4,  user_id:2,  action:'document.reject',      document_id:13,   details:'Refus : contenu incomplet ou non conforme',               created_at:daysAgo(2)   },
-  { id:5,  user_id:1,  action:'access.grant',         document_id:17,   details:'Accès accordé à Pierre Martin — Rapport T3',             created_at:daysAgo(10)  },
-  { id:6,  user_id:3,  action:'document.validate',    document_id:15,   details:'Budget prévisionnel 2025 validé',                         created_at:daysAgo(10)  },
-  { id:7,  user_id:8,  action:'document.upload',      document_id:16,   details:'Révision du Budget Q4 2024 soumise',                     created_at:daysAgo(1)   },
-  { id:8,  user_id:1,  action:'cross_dept.approve',   document_id:28,   details:'Accès inter-dép approuvé — Documentation API',           created_at:daysAgo(3)   },
-  { id:9,  user_id:4,  action:'document.validate',    document_id:28,   details:'Documentation API REST v2 validée',                      created_at:daysAgo(15)  },
-  { id:10, user_id:12, action:'document.upload',      document_id:32,   details:'Rapport de tests Sprint 42 soumis',                      created_at:daysAgo(0.5) },
-  { id:11, user_id:1,  action:'cross_dept.reject',    document_id:4,    details:'Demande inter-dép refusée — Plan formation',             created_at:daysAgo(10)  },
-  { id:12, user_id:2,  action:'document.validate',    document_id:4,    details:'Plan de formation 2025 validé',                          created_at:daysAgo(20)  },
-  { id:13, user_id:4,  action:'document.upload',      document_id:37,   details:"Rapport d'incident SEC-2024-07 soumis",                  created_at:daysAgo(8)   },
-  { id:14, user_id:4,  action:'document.reject',      document_id:37,   details:"Rapport d'incident refusé — informations manquantes",   created_at:daysAgo(7)   },
+  { id:1,  user_id:5,  action:'document.upload',     document_id:5,    details:'Téléversement initial — Support formation Excel avancé', ip_address:'192.168.1.42', user_agent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0', before_state:null, after_state:{ status:'pending', title:'Support formation Excel avancé' }, created_at:daysAgo(1)   },
+  { id:2,  user_id:1,  action:'auth.login',           document_id:null, details:'Connexion réussie (super_admin)',                         ip_address:'10.0.0.1', user_agent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/17.2', before_state:null, after_state:{ session:'active' }, created_at:daysAgo(0.1) },
+  { id:3,  user_id:2,  action:'document.validate',    document_id:1,    details:'Document validé — Contrat CDI Pierre Martin',             ip_address:'192.168.1.10', user_agent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/121.0', before_state:{ status:'pending' }, after_state:{ status:'validated' }, created_at:daysAgo(5)   },
+  { id:4,  user_id:2,  action:'document.reject',      document_id:13,   details:'Refus : contenu incomplet ou non conforme',               ip_address:'192.168.1.10', user_agent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Firefox/121.0', before_state:{ status:'pending' }, after_state:{ status:'rejected', reason:'incomplet' }, created_at:daysAgo(2)   },
+  { id:5,  user_id:1,  action:'access.grant',         document_id:17,   details:'Accès accordé à Pierre Martin — Rapport T3',             ip_address:'10.0.0.1', user_agent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/120.0', before_state:null, after_state:{ permission:'view', user_id:5 }, created_at:daysAgo(10)  },
+  { id:6,  user_id:3,  action:'document.validate',    document_id:15,   details:'Budget prévisionnel 2025 validé',                         ip_address:'192.168.2.15', user_agent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edge/120.0', before_state:{ status:'pending' }, after_state:{ status:'validated' }, created_at:daysAgo(10)  },
+  { id:7,  user_id:8,  action:'document.upload',      document_id:16,   details:'Révision du Budget Q4 2024 soumise',                     ip_address:'192.168.2.22', user_agent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0', before_state:null, after_state:{ status:'pending', title:'Budget Q4 2024 révisé' }, created_at:daysAgo(1)   },
+  { id:8,  user_id:1,  action:'cross_dept.approve',   document_id:28,   details:'Accès inter-dép approuvé — Documentation API',           ip_address:'10.0.0.1', user_agent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/17.2', before_state:{ status:'pending' }, after_state:{ status:'approved' }, created_at:daysAgo(3)   },
+  { id:9,  user_id:4,  action:'document.validate',    document_id:28,   details:'Documentation API REST v2 validée',                      ip_address:'192.168.3.5', user_agent:'Mozilla/5.0 (X11; Linux x86_64) Firefox/121.0', before_state:{ status:'pending' }, after_state:{ status:'validated' }, created_at:daysAgo(15)  },
+  { id:10, user_id:12, action:'document.upload',      document_id:32,   details:'Rapport de tests Sprint 42 soumis',                      ip_address:'192.168.3.18', user_agent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0', before_state:null, after_state:{ status:'pending' }, created_at:daysAgo(0.5) },
+  { id:11, user_id:1,  action:'cross_dept.reject',    document_id:4,    details:'Demande inter-dép refusée — Plan formation',             ip_address:'10.0.0.1', user_agent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/17.2', before_state:{ status:'pending' }, after_state:{ status:'rejected' }, created_at:daysAgo(10)  },
+  { id:12, user_id:2,  action:'document.validate',    document_id:4,    details:'Plan de formation 2025 validé',                          ip_address:'192.168.1.10', user_agent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0', before_state:{ status:'pending' }, after_state:{ status:'validated' }, created_at:daysAgo(20)  },
+  { id:13, user_id:4,  action:'document.upload',      document_id:37,   details:"Rapport d'incident SEC-2024-07 soumis",                  ip_address:'192.168.3.5', user_agent:'Mozilla/5.0 (X11; Linux x86_64) Firefox/121.0', before_state:null, after_state:{ status:'pending' }, created_at:daysAgo(8)   },
+  { id:14, user_id:4,  action:'document.reject',      document_id:37,   details:"Rapport d'incident refusé — informations manquantes",   ip_address:'192.168.3.5', user_agent:'Mozilla/5.0 (X11; Linux x86_64) Firefox/121.0', before_state:{ status:'pending' }, after_state:{ status:'rejected' }, created_at:daysAgo(7)   },
 ]
 
 // ── MUTABLE STORE ─────────────────────────────────────────────
+// Initial sample deleted documents for the trash
+documents[2].deleted_at = daysAgo(2)
+documents[2].deleted_by = 2 // admin rh
+documents[6].deleted_at = daysAgo(4)
+documents[6].deleted_by = 1 // super admin
+
+// Mock initial active sessions
+const initialSessions = [
+  { id: 'sess_1', token: 'token_1', user_id: 1, ip_address: '10.0.0.1', device: 'MacBook Pro — Chrome 120 (macOS)', is_current: true, last_active: new Date().toISOString() },
+  { id: 'sess_2', token: 'token_2', user_id: 1, ip_address: '192.168.1.55', device: 'iPhone 15 — Safari Mobile (iOS 17)', is_current: false, last_active: daysAgo(0.8) },
+  { id: 'sess_3', token: 'token_3', user_id: 2, ip_address: '192.168.1.10', device: 'Dell Precision — Firefox 121 (Windows 11)', is_current: true, last_active: new Date().toISOString() },
+  { id: 'sess_4', token: 'token_4', user_id: 5, ip_address: '192.168.1.42', device: 'ThinkPad T14 — Chrome 120 (Windows 11)', is_current: true, last_active: new Date().toISOString() },
+]
+
 export const store = {
   departments:       [...departments],
   users:             [...users],
@@ -226,8 +240,9 @@ export const store = {
   extensionRequests: [...extensionRequests],
   auditLog:          [...auditLog],
   sessions:          new Map(), // token → userId
+  activeSessions:    [...initialSessions],
   ids: {
     document: 41, version: _vid, accessGrant: 8,
-    notification: 10, crossDeptRequest: 5, deletionRequest: 3, extensionRequest: 2, auditLog: 15,
+    notification: 10, crossDeptRequest: 5, deletionRequest: 3, extensionRequest: 2, auditLog: 15, session: 5,
   },
 }

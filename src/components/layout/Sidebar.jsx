@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   GitPullRequest,
   ShieldAlert,
+  Trash2,
   ChevronLeft,
   ChevronRight,
   Palette,
@@ -46,18 +47,19 @@ export default function Sidebar({ collapsed, onToggle }) {
     { to: '/documents', label: 'Documents', icon: Files, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT, ROLES.EMPLOYE] },
     { to: '/my-access', label: 'Mes accès', icon: KeyRound, roles: [ROLES.EMPLOYE, ROLES.ADMIN_DEPT] },
     { to: '/my-requests', label: 'Mes demandes', icon: GitPullRequest, roles: [ROLES.EMPLOYE, ROLES.ADMIN_DEPT] },
+    { to: '/trash', label: 'Corbeille', icon: Trash2, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT, ROLES.EMPLOYE] },
 
     // Admin Dept & Super Admin
     { to: '/validations', label: 'Validations', icon: CheckSquare, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT] },
     { to: '/employees', label: 'Employés', icon: Users, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT] },
     { to: '/grant-access', label: 'Accès temporaires', icon: KeyRound, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT] },
     { to: '/cross-dept', label: 'Accès inter-dép.', icon: ArrowLeftRight, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT] },
+    { to: '/audit', label: 'Journal d\'audit', icon: ShieldAlert, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT] },
 
     // Super Admin only
     { to: '/departments', label: 'Départements', icon: Building2, roles: [ROLES.SUPER_ADMIN] },
     { to: '/department-admins', label: 'Admins Dép.', icon: ShieldCheck, roles: [ROLES.SUPER_ADMIN] },
     { to: '/cross-dept-requests', label: 'Demandes inter-dép.', icon: GitPullRequest, roles: [ROLES.SUPER_ADMIN] },
-    { to: '/audit', label: 'Journal d\'audit', icon: ShieldAlert, roles: [ROLES.SUPER_ADMIN] },
 
     // Design System (accessible for review)
     { to: '/design-system', label: 'Design System', icon: Palette, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT, ROLES.EMPLOYE] },

@@ -10,6 +10,7 @@ const ROUTE_INFO = {
   '/documents': { title: 'Documents', breadcrumb: ['Accueil', 'Gestion des documents'] },
   '/my-access': { title: 'Mes Accès', breadcrumb: ['Accueil', 'Accès temporaires'] },
   '/my-requests': { title: 'Mes Demandes', breadcrumb: ['Accueil', 'Suivi des demandes'] },
+  '/trash': { title: 'Corbeille', breadcrumb: ['Accueil', 'Documents supprimés'] },
   '/notifications': { title: 'Notifications', breadcrumb: ['Accueil', 'Centre de notifications'] },
   '/profile': { title: 'Mon Profil', breadcrumb: ['Accueil', 'Paramètres', 'Profil'] },
   '/validations': { title: 'Validations en attente', breadcrumb: ['Administration', 'Validations'] },

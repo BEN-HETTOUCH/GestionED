@@ -19,6 +19,9 @@ import Employees from '@/pages/admin-dept/Employees'
 import Departments from '@/pages/super-admin/Departments'
 import DepartmentAdmins from '@/pages/super-admin/DepartmentAdmins'
 import CrossDeptRequests from '@/pages/super-admin/CrossDeptRequests'
+import AuditLog from '@/pages/shared/AuditLog'
+import Trash from '@/pages/shared/Trash'
+import Profile from '@/pages/shared/Profile'
 import ForbiddenPage from '@/pages/shared/ForbiddenPage'
 import NotFoundPage from '@/pages/shared/NotFoundPage'
 import PlaceholderPage from '@/pages/shared/PlaceholderPage'
@@ -41,16 +44,9 @@ export default function AppRoutes() {
           <Route path="/documents/:id" element={<DocumentDetail />} />
           <Route path="/my-access" element={<MyAccess />} />
           <Route path="/my-requests" element={<MyRequests />} />
+          <Route path="/trash" element={<Trash />} />
           <Route path="/notifications" element={<Notifications />} />
-          <Route
-            path="/profile"
-            element={
-              <PlaceholderPage
-                title="Mon Profil"
-                description="Paramètres de votre compte et informations d'affectation"
-              />
-            }
-          />
+          <Route path="/profile" element={<Profile />} />
 
           {/* Design system explorer inside layout */}
           <Route path="/design-system" element={<DesignSystemPage />} />
@@ -65,6 +61,7 @@ export default function AppRoutes() {
             <Route path="/employees" element={<Employees />} />
             <Route path="/grant-access" element={<GrantAccess />} />
             <Route path="/cross-dept" element={<CrossDept />} />
+            <Route path="/audit" element={<AuditLog />} />
           </Route>
 
           {/* Super admin only routes */}
@@ -72,15 +69,6 @@ export default function AppRoutes() {
             <Route path="/departments" element={<Departments />} />
             <Route path="/department-admins" element={<DepartmentAdmins />} />
             <Route path="/cross-dept-requests" element={<CrossDeptRequests />} />
-            <Route
-              path="/audit"
-              element={
-                <PlaceholderPage
-                  title="Journal d'audit global"
-                  description="Historique immuable de toutes les actions, connexions et validations"
-                />
-              }
-            />
           </Route>
         </Route>
       </Route>
