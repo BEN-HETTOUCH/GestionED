@@ -15,6 +15,9 @@ import Notifications from '@/pages/shared/Notifications'
 import Validations from '@/pages/admin-dept/Validations'
 import GrantAccess from '@/pages/admin-dept/GrantAccess'
 import CrossDept from '@/pages/admin-dept/CrossDept'
+import Employees from '@/pages/admin-dept/Employees'
+import Departments from '@/pages/super-admin/Departments'
+import DepartmentAdmins from '@/pages/super-admin/DepartmentAdmins'
 import CrossDeptRequests from '@/pages/super-admin/CrossDeptRequests'
 import ForbiddenPage from '@/pages/shared/ForbiddenPage'
 import NotFoundPage from '@/pages/shared/NotFoundPage'
@@ -59,30 +62,15 @@ export default function AppRoutes() {
             }
           >
             <Route path="/validations" element={<Validations />} />
-            <Route
-              path="/employees"
-              element={
-                <PlaceholderPage
-                  title="Gestion des Employés"
-                  description="Consultez et administrez les comptes des collaborateurs de votre département"
-                />
-              }
-            />
+            <Route path="/employees" element={<Employees />} />
             <Route path="/grant-access" element={<GrantAccess />} />
             <Route path="/cross-dept" element={<CrossDept />} />
           </Route>
 
           {/* Super admin only routes */}
           <Route element={<RoleRoute allowedRoles={[ROLES.SUPER_ADMIN]} />}>
-            <Route
-              path="/departments"
-              element={
-                <PlaceholderPage
-                  title="Gestion des Départements"
-                  description="Créez des départements et nommez leurs administrateurs dédiés"
-                />
-              }
-            />
+            <Route path="/departments" element={<Departments />} />
+            <Route path="/department-admins" element={<DepartmentAdmins />} />
             <Route path="/cross-dept-requests" element={<CrossDeptRequests />} />
             <Route
               path="/audit"

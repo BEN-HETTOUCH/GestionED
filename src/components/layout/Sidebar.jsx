@@ -9,6 +9,7 @@ import {
   KeyRound,
   ArrowLeftRight,
   Building2,
+  ShieldCheck,
   GitPullRequest,
   ShieldAlert,
   ChevronLeft,
@@ -54,6 +55,7 @@ export default function Sidebar({ collapsed, onToggle }) {
 
     // Super Admin only
     { to: '/departments', label: 'Départements', icon: Building2, roles: [ROLES.SUPER_ADMIN] },
+    { to: '/department-admins', label: 'Admins Dép.', icon: ShieldCheck, roles: [ROLES.SUPER_ADMIN] },
     { to: '/cross-dept-requests', label: 'Demandes inter-dép.', icon: GitPullRequest, roles: [ROLES.SUPER_ADMIN] },
     { to: '/audit', label: 'Journal d\'audit', icon: ShieldAlert, roles: [ROLES.SUPER_ADMIN] },
 

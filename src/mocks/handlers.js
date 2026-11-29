@@ -1268,6 +1268,30 @@ export const handlers = [
     return ok(newDept, 'Département créé avec succès.', 201)
   }),
 
+  // ── DEPARTMENTS: PUT /departments/:id ──────────────────────────
+  http.put(`${BASE}/departments/:id`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    if (auth.user.role !== 'super_admin') {
+      return err('Seul le Super Administrateur peut modifier des départements.', null, 403)
+    }
+
+    const id = parseInt(params.id, 10)
+    const dept = store.departments.find((d) => d.id === id)
+    if (!dept) return err('Département introuvable.', null, 404)
+
+    const body = await request.json().catch(() => ({}))
+    const { name, code } = body
+
+    if (name !== undefined) dept.name = name.trim()
+    if (code !== undefined) dept.code = code.trim().toUpperCase()
+
+    audit(auth.user.id, 'department.update', null, `Mise à jour département ${dept.name}`)
+    return ok(dept, 'Département mis à jour avec succès.')
+  }),
+
   // ── AUDIT: GET /audit ──────────────────────────────────────────
   http.get(`${BASE}/audit`, async ({ request }) => {
     await sleep()

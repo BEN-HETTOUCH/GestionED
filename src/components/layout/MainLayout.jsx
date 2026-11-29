@@ -17,6 +17,7 @@ const ROUTE_INFO = {
   '/grant-access': { title: 'Attribution d\'accès', breadcrumb: ['Administration', 'Accès temporaires'] },
   '/cross-dept': { title: 'Accès inter-département', breadcrumb: ['Administration', 'Cross-département'] },
   '/departments': { title: 'Gestion des Départements', breadcrumb: ['Super Admin', 'Départements'] },
+  '/department-admins': { title: 'Administrateurs Départementaux', breadcrumb: ['Super Admin', 'Admins Dép.'] },
   '/cross-dept-requests': { title: 'Demandes inter-départementales', breadcrumb: ['Super Admin', 'Arbitrages'] },
   '/audit': { title: 'Journal d\'audit global', breadcrumb: ['Super Admin', 'Sécurité & Audit'] },
   '/design-system': { title: 'Design System & UI Kit', breadcrumb: ['Développement', 'UI Components'] },
