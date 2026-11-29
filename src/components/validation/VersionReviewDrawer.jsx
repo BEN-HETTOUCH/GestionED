@@ -20,7 +20,7 @@ import {
   ChevronRight,
   ExternalLink,
 } from 'lucide-react'
-import Drawer from '@/components/ui/Drawer'
+import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Avatar from '@/components/ui/Avatar'
@@ -82,11 +82,11 @@ export default function VersionReviewDrawer({
 
   return (
     <>
-      <Drawer
+      <Modal
         isOpen={isOpen}
         onClose={onClose}
         title={`Revue de version — ${item.title}`}
-        width="lg"
+        size="half"
       >
         <div className="space-y-6">
           {/* Header context card */}
@@ -268,7 +268,7 @@ export default function VersionReviewDrawer({
             </div>
           </div>
         </div>
-      </Drawer>
+      </Modal>
 
       {/* Reject Modal */}
       <RejectModal

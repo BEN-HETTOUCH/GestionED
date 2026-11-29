@@ -22,7 +22,6 @@ const MyRequests = lazy(() => import('@/pages/shared/MyRequests'))
 const Notifications = lazy(() => import('@/pages/shared/Notifications'))
 const Trash = lazy(() => import('@/pages/shared/Trash'))
 const Profile = lazy(() => import('@/pages/shared/Profile'))
-const DesignSystemPage = lazy(() => import('@/pages/shared/DesignSystemPage'))
 
 // Admin pages
 const Validations = lazy(() => import('@/pages/admin-dept/Validations'))
@@ -57,9 +56,6 @@ export default function AppRoutes() {
             <Route path="/trash" element={<Trash />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/profile" element={<Profile />} />
-
-            {/* Design system explorer inside layout */}
-            <Route path="/design-system" element={<DesignSystemPage />} />
 
             {/* Admin routes (admin_dept & super_admin) */}
             <Route

@@ -18,6 +18,7 @@ const SIZES = {
   lg:  'max-w-lg',
   xl:  'max-w-xl',
   '2xl': 'max-w-2xl',
+  half: 'w-full sm:w-[50vw] max-w-[850px]',
 }
 
 const FOCUSABLE =
@@ -113,14 +114,14 @@ export default function Modal({
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             className={[
               'relative z-10 w-full rounded-2xl border border-[var(--color-border)]',
-              'bg-[var(--color-surface)] shadow-xl',
+              'bg-[var(--color-surface)] shadow-2xl flex flex-col max-h-[90vh]',
               SIZES[size],
               className,
             ].join(' ')}
           >
             {/* Header */}
             {(title || !hideClose) && (
-              <div className="flex items-center justify-between border-b border-[var(--color-border)] px-6 py-4">
+              <div className="flex shrink-0 items-center justify-between border-b border-[var(--color-border)] px-6 py-4">
                 {title && (
                   <h2
                     id="modal-title"
@@ -146,8 +147,8 @@ export default function Modal({
               </div>
             )}
 
-            {/* Body */}
-            <div className="p-6">{children}</div>
+            {/* Body (Scrollable View) */}
+            <div className="p-6 overflow-y-auto max-h-[calc(90vh-80px)]">{children}</div>
           </motion.div>
         </div>
       )}

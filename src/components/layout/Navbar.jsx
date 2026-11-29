@@ -40,7 +40,7 @@ export default function Navbar({
   }
 
   return (
-    <header className="sticky top-0 z-30 h-16 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 h-16 w-full border-b border-[#e8ecf4] dark:border-[#141b2f] bg-white/90 dark:bg-[#090d18]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4">
       {/* Left: Hamburger (mobile) + Breadcrumbs / Title */}
       <div className="flex items-center gap-3 min-w-0">
         <button

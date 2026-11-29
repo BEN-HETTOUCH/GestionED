@@ -523,7 +523,14 @@ export default function Documents() {
       {/* ── 5. Floating Action Bar for Bulk Selection ── */}
       <FloatingActionBar
         selectedCount={selectedIds.length}
+        selectedDocuments={documents.filter((d) => selectedIds.includes(d.id))}
+        folders={folders}
         onClearSelection={() => setSelectedIds([])}
+        onActionComplete={() => {
+          refetchDocs()
+          queryClient.invalidateQueries({ queryKey: ['documents'] })
+          queryClient.invalidateQueries({ queryKey: ['folders'] })
+        }}
       />
 
       {/* ── Upload Drawer ── */}

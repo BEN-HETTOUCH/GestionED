@@ -118,18 +118,33 @@ export default function Notifications() {
       if (readFilter === 'read' && !notif.read) return false
 
       // Type filter
-      if (typeFilter === 'validation' && !notif.type.includes('validation')) return false
-      if (typeFilter === 'access' && !notif.type.includes('access')) return false
-      if (typeFilter === 'request' && !notif.type.includes('request') && !notif.type.includes('cross')) return false
-      if (typeFilter === 'system' && notif.type.includes('validation') && notif.type.includes('access')) return false
+      if (typeFilter === 'validation') {
+        if (!notif.type || (!notif.type.includes('validation') && !notif.type.includes('validated') && !notif.type.includes('rejected'))) {
+          return false
+        }
+      }
+      if (typeFilter === 'access') {
+        if (!notif.type || !notif.type.includes('access')) {
+          return false
+        }
+      }
+      if (typeFilter === 'request') {
+        if (!notif.type || (!notif.type.includes('request') && !notif.type.includes('cross'))) {
+          return false
+        }
+      }
+      if (typeFilter === 'system') {
+        if (notif.type && (notif.type.includes('validation') || notif.type.includes('access') || notif.type.includes('cross'))) {
+          return false
+        }
+      }
 
       // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase()
-        if (
-          !notif.title.toLowerCase().includes(q) &&
-          !notif.message.toLowerCase().includes(q)
-        ) {
+        const titleMatch = (notif.title || '').toLowerCase().includes(q)
+        const msgMatch = (notif.message || '').toLowerCase().includes(q)
+        if (!titleMatch && !msgMatch) {
           return false
         }
       }
@@ -250,7 +265,7 @@ export default function Notifications() {
             icon={Bell}
             title="Aucune notification"
             description={
-              searchQuery || typeFilter !== 'all' || unreadOnly
+              searchQuery || typeFilter !== 'all' || readFilter !== 'all'
                 ? 'Aucune notification ne correspond à vos filtres.'
                 : 'Vous êtes à jour — aucune notification pour le moment.'
             }

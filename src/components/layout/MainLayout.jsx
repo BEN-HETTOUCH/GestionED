@@ -23,7 +23,6 @@ const ROUTE_INFO = {
   '/department-admins': { title: 'Administrateurs Départementaux', breadcrumb: ['Super Admin', 'Admins Dép.'] },
   '/cross-dept-requests': { title: 'Demandes inter-départementales', breadcrumb: ['Super Admin', 'Arbitrages'] },
   '/audit': { title: 'Journal d\'audit global', breadcrumb: ['Super Admin', 'Sécurité & Audit'] },
-  '/design-system': { title: 'Design System & UI Kit', breadcrumb: ['Développement', 'UI Components'] },
 }
 
 export default function MainLayout() {
@@ -51,7 +50,7 @@ export default function MainLayout() {
     }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans">
+    <div className="flex h-screen w-full overflow-hidden bg-[#f4f6fa] dark:bg-[#060911] font-sans">
       {/* Collapsible Desktop & Mobile Drawer Sidebar */}
       <Sidebar
         collapsed={collapsed}

@@ -102,6 +102,34 @@ export const handlers = [
     return paginate(enriched, sp)
   }),
 
+  // ── TRASH: GET /documents/trash ───────────────────────────────────
+  http.get(`${BASE}/documents/trash`, async ({ request }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    let trashed = store.documents.filter((d) => !!d.deleted_at)
+
+    if (auth.user.role === 'admin_dept') {
+      trashed = trashed.filter((d) => d.department_id === auth.user.department_id)
+    } else if (auth.user.role === 'employe') {
+      trashed = trashed.filter((d) => d.owner_id === auth.user.id)
+    }
+
+    const enriched = trashed.map((doc) => {
+      const deleter = store.users.find((u) => u.id === doc.deleted_by)
+      const dept = store.departments.find((d) => d.id === doc.department_id)
+      return {
+        ...doc,
+        deleted_by_name: deleter?.name ?? 'Administration',
+        deleted_by_email: deleter?.email ?? '',
+        department_name: dept?.name ?? '',
+      }
+    })
+
+    return ok(enriched)
+  }),
+
   // ── DOCUMENTS: GET /documents/:id ──────────────────────────────
   http.get(`${BASE}/documents/:id`, async ({ request, params }) => {
     await sleep()
@@ -833,6 +861,61 @@ export const handlers = [
     return ok(enriched)
   }),
 
+  // ── DOCUMENTS: PATCH /documents/:id (Modification / Déplacement) ──
+  http.patch(`${BASE}/documents/:id`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    const docId = parseInt(params.id, 10)
+    const doc = store.documents.find((d) => d.id === docId)
+    if (!doc) return err('Document non trouvé.', null, 404)
+
+    const body = await request.json().catch(() => ({}))
+    if (body.folder_id !== undefined) {
+      const folder = store.folders.find((f) => f.id === body.folder_id)
+      doc.folder_id = body.folder_id
+      if (folder) {
+        doc.department_id = folder.department_id
+      }
+    }
+    if (body.title) doc.title = body.title
+    if (body.description !== undefined) doc.description = body.description
+    doc.updated_at = new Date().toISOString()
+
+    audit(auth.user.id, 'document.update', doc.id, `Document mis à jour — ${doc.title}`)
+    return ok(enrichDoc(doc), 'Document mis à jour avec succès.')
+  }),
+
+  // ── DOCUMENTS: DELETE /documents/:id (Mise en corbeille) ───────
+  http.delete(`${BASE}/documents/:id`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    const docId = parseInt(params.id, 10)
+    const doc = store.documents.find((d) => d.id === docId)
+    if (!doc) return err('Document non trouvé.', null, 404)
+
+    // Verification droits
+    if (auth.user.role === 'employe' && doc.owner_id !== auth.user.id) {
+      return err('Vous ne pouvez mettre en corbeille que vos propres documents.', null, 403)
+    }
+    if (auth.user.role === 'admin_dept' && doc.department_id !== auth.user.department_id) {
+      return err('Vous ne pouvez gérer que les documents de votre département.', null, 403)
+    }
+
+    doc.deleted_at = new Date().toISOString()
+    doc.deleted_by = auth.user.id
+    doc.updated_at = new Date().toISOString()
+
+    audit(auth.user.id, 'document.delete', doc.id, `Document placé dans la corbeille — ${doc.title}`, {
+      before_state: { title: doc.title, status: doc.status },
+    })
+
+    return ok(null, 'Document placé dans la corbeille.')
+  }),
+
   // ── DELETION REQUESTS: POST /documents/:id/delete-request ──────
   http.post(`${BASE}/documents/:id/delete-request`, async ({ request, params }) => {
     await sleep()
@@ -1200,10 +1283,11 @@ export const handlers = [
     }
 
     const body = await request.json().catch(() => ({}))
-    const { name, active, department_id, role } = body
+    const { name, active, department_id, role, password } = body
 
     if (name !== undefined) userToUpdate.name = name.trim()
     if (active !== undefined && auth.user.role !== 'employe') userToUpdate.active = Boolean(active)
+    if (password) userToUpdate.password = password
     if (auth.user.role === 'super_admin') {
       if (department_id !== undefined) userToUpdate.department_id = department_id
       if (role !== undefined) userToUpdate.role = role
@@ -1326,34 +1410,6 @@ export const handlers = [
           document_title: doc?.title ?? null,
         }
       })
-
-    return ok(enriched)
-  }),
-
-  // ── TRASH: GET /documents/trash ───────────────────────────────────
-  http.get(`${BASE}/documents/trash`, async ({ request }) => {
-    await sleep()
-    const auth = requireAuth(request)
-    if (auth.error) return auth.error
-
-    let trashed = store.documents.filter((d) => !!d.deleted_at)
-
-    if (auth.user.role === 'admin_dept') {
-      trashed = trashed.filter((d) => d.department_id === auth.user.department_id)
-    } else if (auth.user.role === 'employe') {
-      trashed = trashed.filter((d) => d.owner_id === auth.user.id)
-    }
-
-    const enriched = trashed.map((doc) => {
-      const deleter = store.users.find((u) => u.id === doc.deleted_by)
-      const dept = store.departments.find((d) => d.id === doc.department_id)
-      return {
-        ...doc,
-        deleted_by_name: deleter?.name ?? 'Administration',
-        deleted_by_email: deleter?.email ?? '',
-        department_name: dept?.name ?? '',
-      }
-    })
 
     return ok(enriched)
   }),

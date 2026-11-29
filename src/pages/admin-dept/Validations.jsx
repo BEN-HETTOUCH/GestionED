@@ -42,6 +42,7 @@ export default function Validations() {
 
   // Local state tracking approved and rejected items for realistic 3-column Kanban board
   const [localStatuses, setLocalStatuses] = useState({}) // { [id]: 'validated' | 'rejected' }
+  const [processedItems, setProcessedItems] = useState([]) // stores full items that were approved or rejected
 
   // Fetch pending validations
   const {
@@ -63,6 +64,10 @@ export default function Validations() {
     onMutate: async (item) => {
       // Optimistic update
       setLocalStatuses((prev) => ({ ...prev, [item.id]: 'validated' }))
+      setProcessedItems((prev) => {
+        const filtered = prev.filter((p) => p.id !== item.id)
+        return [...filtered, { ...item, status: 'validated' }]
+      })
       if (selectedReviewItem?.id === item.id) {
         setSelectedReviewItem(null)
       }
@@ -79,6 +84,7 @@ export default function Validations() {
         delete next[item.id]
         return next
       })
+      setProcessedItems((prev) => prev.filter((p) => p.id !== item.id))
       toast.error(err?.message || 'Erreur lors de la validation.')
     },
   })
@@ -87,8 +93,12 @@ export default function Validations() {
   const rejectMutation = useMutation({
     mutationFn: ({ item, reason }) =>
       validationsApi.reject(item.id, { reason }, item.type === 'version' ? { type: 'version' } : {}),
-    onMutate: async ({ item }) => {
+    onMutate: async ({ item, reason }) => {
       setLocalStatuses((prev) => ({ ...prev, [item.id]: 'rejected' }))
+      setProcessedItems((prev) => {
+        const filtered = prev.filter((p) => p.id !== item.id)
+        return [...filtered, { ...item, status: 'rejected', rejection_reason: reason }]
+      })
       setRejectingItem(null)
       if (selectedReviewItem?.id === item.id) {
         setSelectedReviewItem(null)
@@ -105,6 +115,7 @@ export default function Validations() {
         delete next[item.id]
         return next
       })
+      setProcessedItems((prev) => prev.filter((p) => p.id !== item.id))
       toast.error(err?.message || 'Erreur lors du rejet.')
     },
   })
@@ -115,8 +126,13 @@ export default function Validations() {
     const validated = []
     const rejected = []
 
+    // 1. Process items from pending query that are not yet decided
     rawPendingItems.forEach((item) => {
-      const currentStatus = localStatuses[item.id] || 'pending'
+      const currentStatus = localStatuses[item.id]
+      if (currentStatus === 'validated' || currentStatus === 'rejected') {
+        return // handled in processedItems
+      }
+
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase()
         if (
@@ -127,13 +143,27 @@ export default function Validations() {
         }
       }
 
-      if (currentStatus === 'validated') validated.push(item)
-      else if (currentStatus === 'rejected') rejected.push(item)
-      else pending.push(item)
+      pending.push(item)
+    })
+
+    // 2. Process items that have been approved or rejected in this session
+    processedItems.forEach((item) => {
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase()
+        if (
+          !item.title.toLowerCase().includes(q) &&
+          !item.owner_name?.toLowerCase().includes(q)
+        ) {
+          return
+        }
+      }
+
+      if (item.status === 'validated') validated.push(item)
+      else if (item.status === 'rejected') rejected.push(item)
     })
 
     return { pending, validated, rejected }
-  }, [rawPendingItems, localStatuses, searchQuery])
+  }, [rawPendingItems, localStatuses, processedItems, searchQuery])
 
   if (isLoading) {
     return (

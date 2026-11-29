@@ -45,7 +45,7 @@ export function RecentDocumentsList({ documents = [] }) {
   }
 
   return (
-    <Card className="p-5 flex flex-col justify-between">
+    <Card className="p-5 flex flex-col justify-between bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-2xl shadow-xs">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
@@ -117,7 +117,7 @@ export function PendingActionsList({ items = [], isAdmin = false }) {
   }
 
   return (
-    <Card className="p-5 flex flex-col justify-between">
+    <Card className="p-5 flex flex-col justify-between bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-2xl shadow-xs">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
@@ -189,7 +189,7 @@ export function ActivityFeed({ activities = [] }) {
   }
 
   return (
-    <Card className="p-5">
+    <Card className="p-5 bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-2xl shadow-xs">
       <div className="mb-4">
         <h3 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
           Fil d'activité récent

@@ -25,7 +25,7 @@ import { departmentsApi } from '@/api/departments'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import Avatar from '@/components/ui/Avatar'
-import Drawer from '@/components/ui/Drawer'
+import Modal from '@/components/ui/Modal'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import Skeleton from '@/components/ui/Skeleton'
 import DataTable from '@/components/ui/DataTable'
@@ -336,12 +336,12 @@ export default function DepartmentAdmins() {
         }}
       />
 
-      {/* ── Drawer: Create / Edit Admin Dept ── */}
-      <Drawer
+      {/* ── Modal: Create / Edit Admin Dept (Card au centre avec scrollview) ── */}
+      <Modal
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={editingAdmin ? `Modifier ${editingAdmin.name}` : 'Nommer un administrateur'}
-        width="md"
+        size="md"
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
           <div className="space-y-1">
@@ -402,20 +402,23 @@ export default function DepartmentAdmins() {
             )}
           </div>
 
-          {!editingAdmin && (
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                Mot de passe temporaire
-              </label>
-              <input
-                type="password"
-                defaultValue="password"
-                {...register('password')}
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-              />
-              <span className="text-[10px] text-slate-400">Par défaut : "password"</span>
-            </div>
-          )}
+          {/* Mot de passe : création ou modification */}
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              {editingAdmin ? 'Modifier le mot de passe (optionnel)' : 'Mot de passe temporaire'}
+            </label>
+            <input
+              type="password"
+              placeholder={editingAdmin ? 'Laisser vide pour conserver l\'actuel' : '••••••••'}
+              {...register('password')}
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+            />
+            <span className="text-[10px] text-slate-400">
+              {editingAdmin
+                ? 'Renseignez un nouveau mot de passe uniquement si vous souhaitez le modifier.'
+                : 'Par défaut : "password"'}
+            </span>
+          </div>
 
           <div className="flex justify-end gap-2.5 pt-6 border-t border-slate-100 dark:border-slate-800">
             <Button
@@ -434,7 +437,7 @@ export default function DepartmentAdmins() {
             </Button>
           </div>
         </form>
-      </Drawer>
+      </Modal>
 
       {/* ── Confirm Deactivation / Activation Modal ── */}
       <ConfirmModal

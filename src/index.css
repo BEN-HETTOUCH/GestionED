@@ -61,10 +61,10 @@
 
   /* ── Neutrals — Slate (re-export for semantic use) ──── */
   --color-surface:          #ffffff;
-  --color-surface-secondary: #f8fafc;
-  --color-surface-tertiary:  #f1f5f9;
-  --color-border:            #e2e8f0;
-  --color-border-subtle:     #f1f5f9;
+  --color-surface-secondary: #f4f6fa;
+  --color-surface-tertiary:  #edf0f7;
+  --color-border:            #e8ecf4;
+  --color-border-subtle:     #f1f4fa;
   --color-text-primary:      #0f172a;
   --color-text-secondary:    #475569;
   --color-text-muted:        #94a3b8;
@@ -133,14 +133,14 @@
    ============================================================ */
 
 .dark {
-  --color-surface:           #0f172a;
-  --color-surface-secondary: #1e293b;
-  --color-surface-tertiary:  #334155;
-  --color-border:            #1e293b;
-  --color-border-subtle:     #0f172a;
+  --color-surface:           #0a0e1a;
+  --color-surface-secondary: #0d1222;
+  --color-surface-tertiary:  #161d33;
+  --color-border:            #182038;
+  --color-border-subtle:     #10162a;
   --color-text-primary:      #f8fafc;
   --color-text-secondary:    #94a3b8;
-  --color-text-muted:        #475569;
+  --color-text-muted:        #55637d;
 
   --shadow-xs:
     0 1px 2px 0 rgb(0 0 0 / 0.3);

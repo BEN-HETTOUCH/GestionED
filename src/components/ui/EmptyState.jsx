@@ -1,3 +1,4 @@
+import React from 'react'
 import { motion } from 'framer-motion'
 import Button from './Button'
 
@@ -47,15 +48,19 @@ export default function EmptyState({
       </div>
 
       {action && (
-        <Button
-          variant="primary"
-          size="md"
-          iconLeft={action.icon}
-          onClick={action.onClick}
-          {...(action.href ? { as: 'a', href: action.href } : {})}
-        >
-          {action.label}
-        </Button>
+        React.isValidElement(action) ? (
+          action
+        ) : (
+          <Button
+            variant="primary"
+            size="md"
+            iconLeft={action.icon}
+            onClick={action.onClick}
+            {...(action.href ? { as: 'a', href: action.href } : {})}
+          >
+            {action.label}
+          </Button>
+        )
       )}
     </motion.div>
   )

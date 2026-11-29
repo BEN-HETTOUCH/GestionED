@@ -228,78 +228,78 @@ export default function Dashboard() {
       </motion.div>
 
       {/* ── 2. Stat Cards ── */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         {/* Total Documents */}
-        <Card className="p-4 sm:p-5 flex items-center justify-between">
+        <Card className="p-5 flex items-center justify-between bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-3xl shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
           <div>
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-              {isSuperAdmin ? 'Total Documents' : isAdminDept ? 'Documents Dép.' : 'Mes Documents'}
+            <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+              {isSuperAdmin ? 'TOTAL DOCUMENTS' : isAdminDept ? 'DOCUMENTS DÉP.' : 'MES DOCUMENTS'}
             </span>
-            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
-              {isLoading ? <Skeleton height="h-8" width="w-16" /> : <CountUp end={totalDocuments} />}
+            <div className="text-3xl font-black text-slate-900 dark:text-white mt-1 leading-tight">
+              {isLoading ? <Skeleton height="h-9" width="w-16" /> : <CountUp end={totalDocuments} />}
             </div>
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
-              <TrendingUp className="h-3 w-3" />
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1.5">
+              <TrendingUp className="h-3.5 w-3.5 stroke-[2.5]" />
               <span>+12% ce mois</span>
             </div>
           </div>
-          <div className="h-12 w-12 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-            <Files className="h-6 w-6" />
+          <div className="h-12 w-12 rounded-full bg-[#f0f2fe] text-[#5252e0] dark:bg-[#5252e0]/20 dark:text-[#7f83ff] flex items-center justify-center shrink-0">
+            <Files className="h-5 w-5 stroke-[2]" />
           </div>
         </Card>
 
         {/* Pending Validations */}
-        <Card className="p-4 sm:p-5 flex items-center justify-between">
+        <Card className="p-5 flex items-center justify-between bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-3xl shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
           <div>
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-              {isAdmin ? 'À Valider' : 'Mes En Attente'}
+            <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+              {isAdmin ? 'À VALIDER' : 'MES EN ATTENTE'}
             </span>
-            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
-              {isLoading ? <Skeleton height="h-8" width="w-16" /> : <CountUp end={pendingCount} />}
+            <div className="text-3xl font-black text-slate-900 dark:text-white mt-1 leading-tight">
+              {isLoading ? <Skeleton height="h-9" width="w-16" /> : <CountUp end={pendingCount} />}
             </div>
-            <div className="flex items-center gap-1 text-[11px] font-medium text-warning-600 dark:text-warning-400 mt-1">
-              <Clock className="h-3 w-3" />
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-500 dark:text-amber-400 mt-1.5">
+              <Clock className="h-3.5 w-3.5 stroke-[2.5]" />
               <span>Action requise</span>
             </div>
           </div>
-          <div className="h-12 w-12 rounded-2xl bg-warning-50 dark:bg-warning-950/60 text-warning-600 dark:text-warning-400 flex items-center justify-center">
-            <Clock className="h-6 w-6" />
+          <div className="h-12 w-12 rounded-full bg-[#fef7ee] text-amber-500 dark:bg-amber-400/20 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <Clock className="h-5 w-5 stroke-[2]" />
           </div>
         </Card>
 
         {/* Active Access Grants */}
-        <Card className="p-4 sm:p-5 flex items-center justify-between">
+        <Card className="p-5 flex items-center justify-between bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-3xl shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
           <div>
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-              {isAdmin ? 'Accès Actifs' : 'Accès Reçus'}
+            <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+              {isAdmin ? 'ACCÈS ACTIFS' : 'ACCÈS REÇUS'}
             </span>
-            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
-              {isLoading ? <Skeleton height="h-8" width="w-16" /> : <CountUp end={activeGrantsCount} />}
+            <div className="text-3xl font-black text-slate-900 dark:text-white mt-1 leading-tight">
+              {isLoading ? <Skeleton height="h-9" width="w-16" /> : <CountUp end={activeGrantsCount} />}
             </div>
-            <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 mt-1">
+            <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 mt-1.5">
               <span>Temporaires</span>
             </div>
           </div>
-          <div className="h-12 w-12 rounded-2xl bg-accent-50 dark:bg-accent-950/60 text-accent-600 dark:text-accent-400 flex items-center justify-center">
-            <KeyRound className="h-6 w-6" />
+          <div className="h-12 w-12 rounded-full bg-[#eafaf4] text-[#00966d] dark:bg-emerald-400/20 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <KeyRound className="h-5 w-5 stroke-[2]" />
           </div>
         </Card>
 
         {/* Storage Used */}
-        <Card className="p-4 sm:p-5 flex items-center justify-between">
+        <Card className="p-5 flex items-center justify-between bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-3xl shadow-[0_2px_10px_-3px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
           <div>
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-              Stockage Utilisé
+            <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider block">
+              STOCKAGE UTILISÉ
             </span>
-            <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
-              {isLoading ? <Skeleton height="h-8" width="w-16" /> : <CountUp end={parseFloat(storageMo)} decimals={1} suffix=" Mo" />}
+            <div className="text-3xl font-black text-slate-900 dark:text-white mt-1 leading-tight">
+              {isLoading ? <Skeleton height="h-9" width="w-16" /> : <CountUp end={parseFloat(storageMo)} decimals={1} suffix=" Mo" />}
             </div>
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-400 mt-1">
+            <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 mt-1.5">
               <span>Quota 10 Go</span>
             </div>
           </div>
-          <div className="h-12 w-12 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-            <HardDrive className="h-6 w-6" />
+          <div className="h-12 w-12 rounded-full bg-[#f0f2fe] text-[#5252e0] dark:bg-[#5252e0]/20 dark:text-[#7f83ff] flex items-center justify-center shrink-0">
+            <HardDrive className="h-5 w-5 stroke-[2]" />
           </div>
         </Card>
       </motion.div>

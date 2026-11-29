@@ -23,7 +23,7 @@ import { departmentsApi } from '@/api/departments'
 
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
-import Drawer from '@/components/ui/Drawer'
+import Modal from '@/components/ui/Modal'
 import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
 
@@ -292,12 +292,12 @@ export default function Departments() {
       </div>
       )}
 
-      {/* ── Create / Edit Drawer ── */}
-      <Drawer
+      {/* ── Create / Edit Modal (Card au centre avec scrollview) ── */}
+      <Modal
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={editingDept ? `Modifier ${editingDept.name}` : 'Nouveau département'}
-        width="md"
+        size="md"
       >
         <form onSubmit={handleSubmit(onSubmitForm)} className="space-y-4 pt-2">
           <div className="space-y-1">
@@ -351,7 +351,7 @@ export default function Departments() {
             </Button>
           </div>
         </form>
-      </Drawer>
+      </Modal>
     </div>
   )
 }

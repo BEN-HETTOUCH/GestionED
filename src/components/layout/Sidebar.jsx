@@ -61,9 +61,6 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen = false, onMob
     { to: '/departments', label: 'Départements', icon: Building2, roles: [ROLES.SUPER_ADMIN] },
     { to: '/department-admins', label: 'Admins Dép.', icon: ShieldCheck, roles: [ROLES.SUPER_ADMIN] },
     { to: '/cross-dept-requests', label: 'Demandes inter-dép.', icon: GitPullRequest, roles: [ROLES.SUPER_ADMIN] },
-
-    // Design System (accessible for review)
-    { to: '/design-system', label: 'Design System', icon: Palette, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT, ROLES.EMPLOYE] },
   ]
 
   const accessibleItems = navItems.filter((item) => item.roles.includes(role))
@@ -83,15 +80,15 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen = false, onMob
           width: collapsed ? 80 : 260,
         }}
         transition={{ duration: 0.25, ease: 'easeInOut' }}
-        className={`fixed inset-y-0 left-0 z-50 lg:static flex flex-col justify-between h-screen border-r border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md select-none shrink-0 transition-transform duration-300 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 lg:static flex flex-col justify-between h-screen border-r border-[#e8ecf4] dark:border-[#141b2f] bg-white dark:bg-[#090d18] select-none shrink-0 transition-transform duration-300 lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* ── Top Header with Logo ── */}
         <div>
-          <div className="flex h-16 items-center justify-between px-4 border-b border-slate-100 dark:border-slate-800/80">
+          <div className="flex h-16 items-center justify-between px-4 border-b border-[#f1f4fa] dark:border-[#141b2f]">
             <NavLink to="/" onClick={onMobileClose} className="flex items-center gap-3 overflow-hidden">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-primary-600 to-indigo-500 text-white shadow-md shadow-primary-500/25">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5252e0] text-white shadow-md shadow-[#5252e0]/25">
                 <FileText className="h-5 w-5" />
               </div>
               {(!collapsed || mobileOpen) && (
@@ -144,7 +141,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen = false, onMob
                 onClick={onMobileClose}
                 className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                   isActive
-                    ? 'text-primary-600 dark:text-primary-400'
+                    ? 'text-[#5252e0] dark:text-[#7f83ff]'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/40'
                 }`}
               >
@@ -152,12 +149,12 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen = false, onMob
                 {isActive && (
                   <motion.div
                     layoutId="sidebar-active-indicator"
-                    className="absolute inset-0 rounded-xl bg-primary-50 dark:bg-primary-950/60 border border-primary-200/50 dark:border-primary-800/50 shadow-sm"
+                    className="absolute inset-0 rounded-xl bg-[#5252e0]/10 dark:bg-[#5252e0]/20 border border-[#5252e0]/20 dark:border-[#5252e0]/30 shadow-xs"
                     transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                   />
                 )}
 
-                <Icon className={`relative z-10 h-4.5 w-4.5 shrink-0 ${isActive ? 'text-primary-600 dark:text-primary-400' : ''}`} />
+                <Icon className={`relative z-10 h-4.5 w-4.5 shrink-0 ${isActive ? 'text-[#5252e0] dark:text-[#7f83ff]' : ''}`} />
 
                 {!collapsed && (
                   <motion.span
@@ -167,14 +164,14 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen = false, onMob
                   >
                     <span>{item.label}</span>
                     {item.to === '/validations' && pendingCount > 0 && (
-                      <span className="ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-warning-500 text-white shadow-sm">
+                      <span className="ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#f59e0b] text-white shadow-xs">
                         {pendingCount}
                       </span>
                     )}
                   </motion.span>
                 )}
                 {collapsed && item.to === '/validations' && pendingCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-warning-500 ring-2 ring-white dark:ring-slate-900" />
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#f59e0b] ring-2 ring-white dark:ring-slate-900" />
                 )}
               </NavLink>
             )

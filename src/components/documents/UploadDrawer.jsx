@@ -16,7 +16,7 @@ import {
   Lock,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import Drawer from '@/components/ui/Drawer'
+import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import { useAuth } from '@/hooks/useAuth'
 import { ROLES } from '@/constants/roles'
@@ -196,11 +196,11 @@ export default function UploadDrawer({
   }
 
   return (
-    <Drawer
+    <Modal
       isOpen={isOpen}
       onClose={handleClose}
       title="Nouveau document"
-      width="lg"
+      size="half"
     >
       <div className="space-y-5">
         {/* Success Screen Overlay */}
@@ -456,6 +456,6 @@ export default function UploadDrawer({
           </>
         )}
       </div>
-    </Drawer>
+    </Modal>
   )
 }

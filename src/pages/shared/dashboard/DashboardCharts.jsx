@@ -37,14 +37,14 @@ function CustomTooltip({ active, payload, label }) {
 
 export function ActivityAreaChart({ data = [] }) {
   const { dark } = useTheme()
-  const strokeColor = dark ? '#818cf8' : '#4f46e5'
-  const gridColor = dark ? '#1e293b' : '#f1f5f9'
-  const textColor = dark ? '#94a3b8' : '#64748b'
+  const strokeColor = '#4f46e5'
+  const gridColor = dark ? '#16203a' : '#f8fafd'
+  const textColor = dark ? '#64748b' : '#94a3b8'
 
   return (
-    <Card className="p-5 flex flex-col justify-between">
+    <Card className="p-6 flex flex-col justify-between bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-3xl shadow-[0_2px_12px_-4px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
       <div className="mb-4">
-        <h3 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
+        <h3 className="font-heading font-extrabold text-[15px] text-slate-900 dark:text-white tracking-tight">
           Activité sur les 30 derniers jours
         </h3>
         <p className="text-xs text-slate-400 mt-0.5">
@@ -54,23 +54,24 @@ export function ActivityAreaChart({ data = [] }) {
 
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <AreaChart data={data} margin={{ top: 12, right: 12, left: -25, bottom: 0 }}>
             <defs>
               <linearGradient id="activityGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={strokeColor} stopOpacity={0.4} />
-                <stop offset="95%" stopColor={strokeColor} stopOpacity={0.0} />
+                <stop offset="0%" stopColor="#4f46e5" stopOpacity={0.4} />
+                <stop offset="60%" stopColor="#818cf8" stopOpacity={0.15} />
+                <stop offset="100%" stopColor="#ffffff" stopOpacity={0.0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
             <XAxis dataKey="date" stroke={textColor} fontSize={11} tickLine={false} axisLine={false} />
-            <YAxis stroke={textColor} fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+            <YAxis stroke={textColor} fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} ticks={[0, 6, 12, 18, 24]} domain={[0, 24]} />
             <Tooltip content={<CustomTooltip />} />
             <Area
-              type="monotone"
+              type="natural"
               dataKey="activites"
               name="Actions"
               stroke={strokeColor}
-              strokeWidth={2.5}
+              strokeWidth={3}
               fillOpacity={1}
               fill="url(#activityGrad)"
             />
@@ -83,19 +84,19 @@ export function ActivityAreaChart({ data = [] }) {
 
 export function StatusDonutChart({ data = [] }) {
   const STATUS_COLORS_MAP = {
-    'Validé': '#10b981',     // emerald
-    'En attente': '#f59e0b', // amber
-    'Brouillon': '#94a3b8',  // slate
-    'Refusé': '#f43f5e',     // rose
-    'Archivé': '#64748b',    // slate darker
+    'Validé': '#00966d',     // bold emerald
+    'En attente': '#d97706', // rich amber / orange
+    'Brouillon': '#64748b',  // slate grey
+    'Refusé': '#e11d48',     // bright crimson
+    'Archivé': '#334155',    // dark slate
   }
 
   const total = data.reduce((acc, cur) => acc + cur.value, 0)
 
   return (
-    <Card className="p-5 flex flex-col justify-between">
+    <Card className="p-6 flex flex-col justify-between bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-3xl shadow-[0_2px_12px_-4px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
       <div className="mb-2">
-        <h3 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
+        <h3 className="font-heading font-extrabold text-[15px] text-slate-900 dark:text-white tracking-tight">
           Répartition par statut
         </h3>
         <p className="text-xs text-slate-400 mt-0.5">
@@ -109,11 +110,12 @@ export function StatusDonutChart({ data = [] }) {
             <Pie
               data={data}
               cx="50%"
-              cy="50%"
-              innerRadius={55}
-              outerRadius={80}
-              paddingAngle={4}
+              cy="45%"
+              innerRadius={58}
+              outerRadius={84}
+              paddingAngle={3}
               dataKey="value"
+              stroke="transparent"
             >
               {data.map((entry, index) => (
                 <Cell
@@ -128,18 +130,19 @@ export function StatusDonutChart({ data = [] }) {
               verticalAlign="bottom"
               height={36}
               iconType="circle"
+              iconSize={8}
               formatter={(value) => (
-                <span className="text-xs text-slate-600 dark:text-slate-400">{value}</span>
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 ml-1 mr-2">{value}</span>
               )}
             />
           </PieChart>
         </ResponsiveContainer>
         {/* Center label */}
-        <div className="absolute top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none">
-          <span className="text-xl font-extrabold text-slate-900 dark:text-white block leading-none">
+        <div className="absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none">
+          <span className="text-2xl font-black text-slate-900 dark:text-white block leading-none">
             {total}
           </span>
-          <span className="text-[10px] uppercase font-semibold text-slate-400">Total</span>
+          <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400 mt-1 block">Total</span>
         </div>
       </div>
     </Card>
@@ -148,13 +151,13 @@ export function StatusDonutChart({ data = [] }) {
 
 export function DepartmentBarChart({ data = [] }) {
   const { dark } = useTheme()
-  const gridColor = dark ? '#1e293b' : '#f1f5f9'
-  const textColor = dark ? '#94a3b8' : '#64748b'
+  const gridColor = dark ? '#16203a' : '#f8fafd'
+  const textColor = dark ? '#64748b' : '#94a3b8'
 
   return (
-    <Card className="p-5 flex flex-col justify-between">
+    <Card className="p-6 flex flex-col justify-between bg-white dark:bg-[#0c1222] border-[#e8ecf4] dark:border-[#16203a] rounded-3xl shadow-[0_2px_12px_-4px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow">
       <div className="mb-4">
-        <h3 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
+        <h3 className="font-heading font-extrabold text-[15px] text-slate-900 dark:text-white tracking-tight">
           Documents par département
         </h3>
         <p className="text-xs text-slate-400 mt-0.5">
@@ -164,16 +167,17 @@ export function DepartmentBarChart({ data = [] }) {
 
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+          <BarChart data={data} margin={{ top: 12, right: 12, left: -25, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
             <XAxis dataKey="name" stroke={textColor} fontSize={11} tickLine={false} axisLine={false} />
-            <YAxis stroke={textColor} fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+            <YAxis stroke={textColor} fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} ticks={[0, 4, 8, 12, 16]} domain={[0, 16]} />
             <Tooltip content={<CustomTooltip />} />
             <Bar
               dataKey="documents"
               name="Documents"
-              fill={dark ? '#6366f1' : '#4f46e5'}
-              radius={[6, 6, 0, 0]}
+              fill="#4343e8"
+              radius={[10, 10, 0, 0]}
+              maxBarSize={46}
             />
           </BarChart>
         </ResponsiveContainer>
