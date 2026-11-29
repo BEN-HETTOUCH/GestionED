@@ -6,13 +6,14 @@ import {
   LogOut,
   User as UserIcon,
   ChevronDown,
+  Menu,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import Avatar from '@/components/ui/Avatar'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import NotificationBell from './NotificationBell'
 
-export default function Navbar({ title = 'Tableau de bord', breadcrumb = [] }) {
+export default function Navbar({ title = 'Tableau de bord', breadcrumb = [], onMobileMenuOpen }) {
   const { user, logout } = useAuth()
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const menuRef = useRef(null)
@@ -35,21 +36,32 @@ export default function Navbar({ title = 'Tableau de bord', breadcrumb = [] }) {
 
   return (
     <header className="sticky top-0 z-30 h-16 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4">
-      {/* Left: Breadcrumbs / Title */}
-      <div className="flex flex-col justify-center min-w-0">
-        {breadcrumb.length > 0 && (
-          <nav className="flex items-center space-x-1 text-xs text-slate-400">
-            {breadcrumb.map((item, index) => (
-              <span key={index} className="flex items-center space-x-1">
-                {index > 0 && <span>/</span>}
-                <span className="truncate">{item}</span>
-              </span>
-            ))}
-          </nav>
-        )}
-        <h1 className="font-heading text-lg font-bold text-slate-900 dark:text-white truncate">
-          {title}
-        </h1>
+      {/* Left: Hamburger (mobile) + Breadcrumbs / Title */}
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onMobileMenuOpen}
+          className="lg:hidden flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+          aria-label="Ouvrir le menu"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+
+        <div className="flex flex-col justify-center min-w-0">
+          {breadcrumb.length > 0 && (
+            <nav className="hidden sm:flex items-center space-x-1 text-xs text-slate-400">
+              {breadcrumb.map((item, index) => (
+                <span key={index} className="flex items-center space-x-1">
+                  {index > 0 && <span>/</span>}
+                  <span className="truncate">{item}</span>
+                </span>
+              ))}
+            </nav>
+          )}
+          <h1 className="font-heading text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">
+            {title}
+          </h1>
+        </div>
       </div>
 
       {/* Middle: Global Search Input (UI placeholder) */}

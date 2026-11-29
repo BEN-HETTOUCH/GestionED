@@ -18,6 +18,7 @@ import {
   Calendar,
   CheckCircle2,
   AlertTriangle,
+  AlertCircle,
   RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -292,6 +293,25 @@ export default function Employees() {
       ),
     },
   ]
+
+  if (errorUsers) {
+    return (
+      <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+        <Card className="p-12 text-center flex flex-col items-center justify-center border-danger-200 dark:border-danger-900 bg-danger-50/20">
+          <AlertCircle className="h-10 w-10 text-danger-500 mb-3" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            Erreur lors du chargement des collaborateurs
+          </h2>
+          <p className="text-xs text-slate-500 mt-1 mb-4">
+            Impossible de récupérer la liste des utilisateurs. Veuillez réessayer.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            Réessayer
+          </Button>
+        </Card>
+      </div>
+    )
+  }
 
   if (loadingUsers) {
     return (

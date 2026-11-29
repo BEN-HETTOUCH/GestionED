@@ -15,6 +15,8 @@ import {
   Edit2,
   Shield,
   CheckCircle2,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { usersApi } from '@/api/users'
@@ -43,7 +45,7 @@ export default function DepartmentAdmins() {
   const [searchQuery, setSearchQuery] = useState('')
 
   // 1. Fetch users
-  const { data: usersRes, isLoading: loadingUsers } = useQuery({
+  const { data: usersRes, isLoading: loadingUsers, isError: errorUsers, refetch: refetchUsers } = useQuery({
     queryKey: ['users'],
     queryFn: () => usersApi.getAll(),
   })
@@ -258,6 +260,26 @@ export default function DepartmentAdmins() {
           {[1, 2, 3].map((i) => (
             <Skeleton key={i} height="h-16" rounded="rounded-xl" />
           ))}
+        </Card>
+      </div>
+    )
+  }
+
+  if (errorUsers) {
+    return (
+      <div className="p-6 max-w-7xl mx-auto">
+        <Card className="p-12 text-center flex flex-col items-center justify-center border-danger-200 dark:border-danger-900 bg-danger-50/20">
+          <AlertTriangle className="h-10 w-10 text-danger-500 mb-3" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            Impossible de charger les administrateurs de département
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">
+            Une erreur est survenue lors de la récupération des données.
+          </p>
+          <Button variant="primary" size="sm" onClick={() => refetchUsers()}>
+            <RefreshCw className="h-4 w-4 mr-1.5" />
+            Réessayer
+          </Button>
         </Card>
       </div>
     )

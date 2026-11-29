@@ -16,6 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Palette,
+  X,
 } from 'lucide-react'
 import { ROLES, ROLE_LABELS } from '@/constants/roles'
 import { useAuth } from '@/hooks/useAuth'
@@ -24,7 +25,7 @@ import { validationsApi } from '@/api/validations'
 import Avatar from '@/components/ui/Avatar'
 import Tooltip from '@/components/ui/Tooltip'
 
-export default function Sidebar({ collapsed, onToggle }) {
+export default function Sidebar({ collapsed, onToggle, mobileOpen = false, onMobileClose }) {
   const { user } = useAuth()
   const location = useLocation()
   const role = user?.role
@@ -68,45 +69,68 @@ export default function Sidebar({ collapsed, onToggle }) {
   const accessibleItems = navItems.filter((item) => item.roles.includes(role))
 
   return (
-    <motion.aside
-      animate={{ width: collapsed ? 80 : 260 }}
-      transition={{ duration: 0.25, ease: 'easeInOut' }}
-      className="relative z-40 flex flex-col justify-between h-screen border-r border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md select-none shrink-0"
-    >
-      {/* ── Top Header with Logo ── */}
-      <div>
-        <div className="flex h-16 items-center justify-between px-4 border-b border-slate-100 dark:border-slate-800/80">
-          <NavLink to="/" className="flex items-center gap-3 overflow-hidden">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-primary-600 to-indigo-500 text-white shadow-md shadow-primary-500/25">
-              <FileText className="h-5 w-5" />
-            </div>
-            {!collapsed && (
-              <motion.div
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -6 }}
-                className="flex flex-col whitespace-nowrap"
-              >
-                <span className="font-heading font-black text-lg tracking-tight text-slate-900 dark:text-white leading-none">
-                  GED
-                </span>
-                <span className="text-[10px] font-semibold text-slate-400 mt-0.5">
-                  Gestion Électronique
-                </span>
-              </motion.div>
-            )}
-          </NavLink>
+    <>
+      {/* ── Mobile Backdrop ── */}
+      {mobileOpen && (
+        <div
+          onClick={onMobileClose}
+          className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden transition-opacity"
+        />
+      )}
 
-          {/* Collapse Toggle Button */}
-          <button
-            type="button"
-            onClick={onToggle}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            aria-label={collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
-          >
-            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-          </button>
-        </div>
+      <motion.aside
+        animate={{
+          width: collapsed ? 80 : 260,
+        }}
+        transition={{ duration: 0.25, ease: 'easeInOut' }}
+        className={`fixed inset-y-0 left-0 z-50 lg:static flex flex-col justify-between h-screen border-r border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md select-none shrink-0 transition-transform duration-300 lg:translate-x-0 ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        {/* ── Top Header with Logo ── */}
+        <div>
+          <div className="flex h-16 items-center justify-between px-4 border-b border-slate-100 dark:border-slate-800/80">
+            <NavLink to="/" onClick={onMobileClose} className="flex items-center gap-3 overflow-hidden">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-primary-600 to-indigo-500 text-white shadow-md shadow-primary-500/25">
+                <FileText className="h-5 w-5" />
+              </div>
+              {(!collapsed || mobileOpen) && (
+                <motion.div
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -6 }}
+                  className="flex flex-col whitespace-nowrap"
+                >
+                  <span className="font-heading font-black text-lg tracking-tight text-slate-900 dark:text-white leading-none">
+                    GED
+                  </span>
+                  <span className="text-[10px] font-semibold text-slate-400 mt-0.5">
+                    Gestion Électronique
+                  </span>
+                </motion.div>
+              )}
+            </NavLink>
+
+            {/* Close button for mobile, or collapse toggle for desktop */}
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={onMobileClose}
+                className="lg:hidden flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggle}
+                className="hidden lg:flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                aria-label={collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
+              >
+                {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
 
         {/* ── Navigation Links ── */}
         <nav className="p-3 space-y-1">
@@ -117,6 +141,7 @@ export default function Sidebar({ collapsed, onToggle }) {
             const linkContent = (
               <NavLink
                 to={item.to}
+                onClick={onMobileClose}
                 className={`relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                   isActive
                     ? 'text-primary-600 dark:text-primary-400'
@@ -193,5 +218,6 @@ export default function Sidebar({ collapsed, onToggle }) {
         )}
       </div>
     </motion.aside>
+    </>
   )
 }

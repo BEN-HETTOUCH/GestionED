@@ -154,7 +154,7 @@ export default function Validations() {
   if (isError) {
     return (
       <div className="p-6 max-w-7xl mx-auto">
-        <Card className="p-12 text-center flex flex-col items-center justify-center border-danger-200 dark:border-danger-900 bg-danger-50/20">
+        <Card className="p-12 text-center flex flex-col items-center justify-center border-danger-200 dark:border-danger-900 bg-danger-50/20 dark:bg-danger-950/10">
           <AlertTriangle className="h-10 w-10 text-danger-500 mb-3" />
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
             Impossible de charger les validations en attente

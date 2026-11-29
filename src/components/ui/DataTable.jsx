@@ -89,7 +89,70 @@ export default function DataTable({
 
   return (
     <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
-      <div className="overflow-x-auto">
+      {/* ── Mobile Stacked Cards (Visible on mobile screens < 640px) ── */}
+      <div className="block sm:hidden divide-y divide-[var(--color-border-subtle)]">
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="p-4 space-y-2.5">
+              <Skeleton height="h-4" width="w-2/3" />
+              <Skeleton height="h-3" width="w-1/2" />
+              <Skeleton height="h-3" width="w-1/3" />
+            </div>
+          ))
+        ) : pageData.length === 0 ? (
+          <div className="p-6">
+            <EmptyState {...emptyState} />
+          </div>
+        ) : (
+          pageData.map((row, i) => {
+            const id = keyExtractor(row)
+            const isSelected = selectedIds.includes(id)
+            return (
+              <motion.div
+                key={id}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03, duration: 0.18 }}
+                onClick={() => onRowClick?.(row)}
+                className={`p-4 space-y-2 transition-colors ${
+                  onRowClick ? 'cursor-pointer active:bg-[var(--color-surface-secondary)]' : ''
+                } ${isSelected ? 'bg-primary-50 dark:bg-primary-950/30' : ''}`}
+              >
+                {selectable && (
+                  <div
+                    className="flex items-center gap-2 pb-1"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      toggleRow(id)
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleRow(id)}
+                      className="h-4 w-4 rounded border-[var(--color-border)] accent-primary-600 cursor-pointer"
+                    />
+                    <span className="text-[11px] font-medium text-[var(--color-text-secondary)]">Sélectionner</span>
+                  </div>
+                )}
+                {columns.map((col) => (
+                  <div key={col.key} className="flex items-start justify-between gap-3 text-xs">
+                    <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide shrink-0">
+                      {col.header}
+                    </span>
+                    <div className="text-right text-[var(--color-text-primary)] min-w-0">
+                      {col.render ? col.render(row[col.key], row) : (row[col.key] ?? '—')}
+                    </div>
+                  </div>
+                ))}
+              </motion.div>
+            )
+          })
+        )}
+      </div>
+
+      {/* ── Desktop & Tablet Table (Hidden on small mobile < 640px) ── */}
+      <div className="hidden sm:block overflow-x-auto">
         <table className="w-full text-sm" role="grid">
           {/* ── Head ── */}
           <thead>

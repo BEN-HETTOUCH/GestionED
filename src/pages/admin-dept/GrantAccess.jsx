@@ -29,6 +29,7 @@ import Avatar from '@/components/ui/Avatar'
 import ExpiryBadge from '@/components/ui/ExpiryBadge'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Skeleton from '@/components/ui/Skeleton'
+import EmptyState from '@/components/ui/EmptyState'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import Modal from '@/components/ui/Modal'
 import GrantAccessModal from '@/components/access/GrantAccessModal'
@@ -277,9 +278,21 @@ export default function GrantAccess() {
       {/* ── Grants Table ── */}
       <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
         {filteredGrants.length === 0 ? (
-          <div className="py-16 text-center text-xs text-slate-400">
-            Aucun accès temporaire trouvé pour les critères sélectionnés.
-          </div>
+          <EmptyState
+            icon={KeyRound}
+            title="Aucun accès temporaire"
+            description={
+              searchQuery || statusFilter !== 'all' || selectedEmployeeFilter !== 'all'
+                ? 'Aucun accès ne correspond aux filtres sélectionnés.'
+                : "Aucun accès temporaire n'a encore été octroyé."
+            }
+            action={
+              <Button variant="primary" size="sm" onClick={() => setShowGrantModal(true)}>
+                <Plus className="h-4 w-4 mr-1.5" />
+                Donner un accès
+              </Button>
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">

@@ -206,7 +206,7 @@ export default function MyAccess() {
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                 <Link
                   to={`/documents/${grant.document_id}`}
-                  className="text-xs font-semibold text-primary-600 hover:underline flex items-center gap-1"
+                  className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline flex items-center gap-1"
                 >
                   Consulter <ArrowRight className="h-3 w-3" />
                 </Link>

@@ -27,6 +27,7 @@ import Avatar from '@/components/ui/Avatar'
 import Skeleton from '@/components/ui/Skeleton'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import RejectModal from '@/components/ui/RejectModal'
+import EmptyState from '@/components/ui/EmptyState'
 
 export default function CrossDeptRequests() {
   const queryClient = useQueryClient()
@@ -104,6 +105,26 @@ export default function CrossDeptRequests() {
     )
   }
 
+  if (isError) {
+    return (
+      <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+        <Card className="p-12 text-center flex flex-col items-center justify-center border-danger-200 dark:border-danger-900 bg-danger-50/20">
+          <AlertTriangle className="h-10 w-10 text-danger-500 mb-3" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            Erreur lors du chargement des demandes
+          </h2>
+          <p className="text-xs text-slate-500 mt-1 mb-4">
+            Impossible de récupérer les demandes inter-département.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            <RefreshCw className="h-4 w-4 mr-1.5" />
+            Réessayer
+          </Button>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       {/* ── Top Header ── */}
@@ -136,13 +157,13 @@ export default function CrossDeptRequests() {
       </div>
 
       {/* ── Tabs (En attente vs Historique) ── */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto">
         <button
           type="button"
           onClick={() => setActiveTab('pending')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors shrink-0 ${
             activeTab === 'pending'
-              ? 'bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 font-bold border border-primary-200/50'
+              ? 'bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 font-bold border border-primary-200/50 dark:border-primary-800/50'
               : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -153,9 +174,9 @@ export default function CrossDeptRequests() {
         <button
           type="button"
           onClick={() => setActiveTab('history')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors shrink-0 ${
             activeTab === 'history'
-              ? 'bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 font-bold border border-primary-200/50'
+              ? 'bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 font-bold border border-primary-200/50 dark:border-primary-800/50'
               : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -167,11 +188,15 @@ export default function CrossDeptRequests() {
       {/* ── Requests List ── */}
       <div className="space-y-4">
         {filteredList.length === 0 ? (
-          <Card className="p-16 text-center text-xs text-slate-400">
-            {activeTab === 'pending'
-              ? 'Aucune demande inter-départementale en attente d\'arbitrage.'
-              : 'Aucun historique de décision enregistré.'}
-          </Card>
+          <EmptyState
+            icon={GitPullRequest}
+            title={activeTab === 'pending' ? 'Aucune demande en attente' : 'Aucun historique'}
+            description={
+              activeTab === 'pending'
+                ? "Aucune demande d'accès inter-départementale en attente d'arbitrage."
+                : 'Aucun historique de décision enregistré.'
+            }
+          />
         ) : (
           filteredList.map((req) => (
             <Card
@@ -191,7 +216,7 @@ export default function CrossDeptRequests() {
                 </div>
 
                 {/* Requester & Department Route */}
-                <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                   <div className="flex items-center gap-1.5">
                     <Avatar name={req.requester_name} size="xs" />
                     <span className="font-medium text-slate-700 dark:text-slate-300">{req.requester_name}</span>
@@ -222,7 +247,7 @@ export default function CrossDeptRequests() {
                     variant="outline"
                     size="sm"
                     onClick={() => setRejectingReq(req)}
-                    className="border-danger-200 text-danger-600 hover:bg-danger-50 dark:hover:bg-danger-950/50"
+                    className="border-danger-200 dark:border-danger-800 text-danger-600 dark:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-950/50"
                   >
                     <XCircle className="h-4 w-4 mr-1.5" />
                     Refuser

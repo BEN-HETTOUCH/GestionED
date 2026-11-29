@@ -26,6 +26,7 @@ const ROUTE_INFO = {
 
 export default function MainLayout() {
   const [collapsed, setCollapsed] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const location = useLocation()
 
   const currentInfo =
@@ -36,13 +37,22 @@ export default function MainLayout() {
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans">
-      {/* Collapsible Sidebar */}
-      <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+      {/* Collapsible Desktop & Mobile Drawer Sidebar */}
+      <Sidebar
+        collapsed={collapsed}
+        onToggle={() => setCollapsed((c) => !c)}
+        mobileOpen={mobileMenuOpen}
+        onMobileClose={() => setMobileMenuOpen(false)}
+      />
 
       {/* Main Content Area */}
       <div className="flex flex-col flex-1 min-w-0 h-screen overflow-hidden">
         {/* Top Navbar */}
-        <Navbar title={currentInfo.title} breadcrumb={currentInfo.breadcrumb} />
+        <Navbar
+          title={currentInfo.title}
+          breadcrumb={currentInfo.breadcrumb}
+          onMobileMenuOpen={() => setMobileMenuOpen(true)}
+        />
 
         {/* Scrollable Page Outlet with Animated Page Transition */}
         <main className="flex-1 overflow-y-auto">

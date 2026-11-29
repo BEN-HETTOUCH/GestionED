@@ -246,9 +246,15 @@ export default function Notifications() {
       {/* ── Notification List ── */}
       <Card className="overflow-hidden border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800/60">
         {filteredNotifications.length === 0 ? (
-          <div className="py-16 text-center text-xs text-slate-400">
-            Aucune notification ne correspond à vos filtres.
-          </div>
+          <EmptyState
+            icon={Bell}
+            title="Aucune notification"
+            description={
+              searchQuery || typeFilter !== 'all' || unreadOnly
+                ? 'Aucune notification ne correspond à vos filtres.'
+                : 'Vous êtes à jour — aucune notification pour le moment.'
+            }
+          />
         ) : (
           filteredNotifications.map((notif) => {
             const badge = getNotificationBadge(notif.type)

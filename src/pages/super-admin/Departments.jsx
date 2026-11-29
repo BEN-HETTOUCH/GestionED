@@ -15,6 +15,8 @@ import {
   Search,
   CheckCircle2,
   ArrowRight,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { departmentsApi } from '@/api/departments'
@@ -23,6 +25,7 @@ import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import Drawer from '@/components/ui/Drawer'
 import Skeleton from '@/components/ui/Skeleton'
+import EmptyState from '@/components/ui/EmptyState'
 
 const deptSchema = z.object({
   name: z.string().min(2, 'Le nom doit comporter au moins 2 caractères'),
@@ -39,6 +42,7 @@ export default function Departments() {
   const {
     data: deptsRes,
     isLoading,
+    isError,
     refetch,
   } = useQuery({
     queryKey: ['departments'],
@@ -123,6 +127,26 @@ export default function Departments() {
     )
   }
 
+  if (isError) {
+    return (
+      <div className="p-6 max-w-7xl mx-auto">
+        <Card className="p-12 text-center flex flex-col items-center justify-center border-danger-200 dark:border-danger-900 bg-danger-50/20 dark:bg-danger-900/10">
+          <AlertTriangle className="h-10 w-10 text-danger-500 mb-3" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            Impossible de charger les départements
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">
+            Une erreur est survenue lors de la récupération des données.
+          </p>
+          <Button variant="primary" size="sm" onClick={() => refetch()}>
+            <RefreshCw className="h-4 w-4 mr-1.5" />
+            Réessayer
+          </Button>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       {/* ── Header ── */}
@@ -164,6 +188,25 @@ export default function Departments() {
       </Card>
 
       {/* ── Departments Cards Grid ── */}
+      {filteredDepts.length === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title="Aucun département"
+          description={
+            searchQuery
+              ? 'Aucun département ne correspond à votre recherche.'
+              : "Créez le premier département pour organiser vos équipes."
+          }
+          action={
+            !searchQuery && (
+              <Button variant="primary" size="sm" onClick={handleOpenCreate}>
+                <Plus className="h-4 w-4 mr-1.5" />
+                Créer un département
+              </Button>
+            )
+          }
+        />
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredDepts.map((dept) => (
           <Card
@@ -214,7 +257,7 @@ export default function Departments() {
 
               {/* Metrics Grid */}
               <div className="grid grid-cols-3 gap-2 text-center pt-2">
-                <div className="p-2 rounded-xl bg-slate-50/60 dark:bg-slate-850 border border-slate-100 dark:border-slate-800">
+                <div className="p-2 rounded-xl bg-slate-50/60 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                   <Users className="h-4 w-4 mx-auto text-primary-500 mb-1" />
                   <span className="font-bold text-slate-900 dark:text-white text-xs block">
                     {dept.users_count || 0}
@@ -222,7 +265,7 @@ export default function Departments() {
                   <span className="text-[10px] text-slate-400">Employés</span>
                 </div>
 
-                <div className="p-2 rounded-xl bg-slate-50/60 dark:bg-slate-850 border border-slate-100 dark:border-slate-800">
+                <div className="p-2 rounded-xl bg-slate-50/60 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                   <Files className="h-4 w-4 mx-auto text-emerald-500 mb-1" />
                   <span className="font-bold text-slate-900 dark:text-white text-xs block">
                     {dept.documents_count || 0}
@@ -230,7 +273,7 @@ export default function Departments() {
                   <span className="text-[10px] text-slate-400">Documents</span>
                 </div>
 
-                <div className="p-2 rounded-xl bg-slate-50/60 dark:bg-slate-850 border border-slate-100 dark:border-slate-800">
+                <div className="p-2 rounded-xl bg-slate-50/60 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                   <HardDrive className="h-4 w-4 mx-auto text-indigo-500 mb-1" />
                   <span className="font-bold text-slate-900 dark:text-white text-xs block">
                     {((dept.documents_count || 0) * 1.8).toFixed(1)} Mo
@@ -247,6 +290,7 @@ export default function Departments() {
           </Card>
         ))}
       </div>
+      )}
 
       {/* ── Create / Edit Drawer ── */}
       <Drawer

@@ -230,7 +230,7 @@ export default function Dashboard() {
       {/* ── 2. Stat Cards ── */}
       <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Documents */}
-        <Card className="p-5 flex items-center justify-between">
+        <Card className="p-4 sm:p-5 flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
               {isSuperAdmin ? 'Total Documents' : isAdminDept ? 'Documents Dép.' : 'Mes Documents'}
@@ -249,7 +249,7 @@ export default function Dashboard() {
         </Card>
 
         {/* Pending Validations */}
-        <Card className="p-5 flex items-center justify-between">
+        <Card className="p-4 sm:p-5 flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
               {isAdmin ? 'À Valider' : 'Mes En Attente'}
@@ -268,7 +268,7 @@ export default function Dashboard() {
         </Card>
 
         {/* Active Access Grants */}
-        <Card className="p-5 flex items-center justify-between">
+        <Card className="p-4 sm:p-5 flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
               {isAdmin ? 'Accès Actifs' : 'Accès Reçus'}
@@ -286,7 +286,7 @@ export default function Dashboard() {
         </Card>
 
         {/* Storage Used */}
-        <Card className="p-5 flex items-center justify-between">
+        <Card className="p-4 sm:p-5 flex items-center justify-between">
           <div>
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
               Stockage Utilisé
@@ -298,7 +298,7 @@ export default function Dashboard() {
               <span>Quota 10 Go</span>
             </div>
           </div>
-          <div className="h-12 w-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+          <div className="h-12 w-12 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 flex items-center justify-center">
             <HardDrive className="h-6 w-6" />
           </div>
         </Card>

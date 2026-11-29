@@ -37,7 +37,7 @@ export default function Tabs({
       {/* Tab bar */}
       <div
         role="tablist"
-        className="relative flex gap-1 border-b border-[var(--color-border)]"
+        className="relative flex gap-1 border-b border-[var(--color-border)] overflow-x-auto"
       >
         {tabs.map((tab) => {
           const isActive = tab.id === active

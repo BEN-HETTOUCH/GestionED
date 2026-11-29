@@ -25,6 +25,7 @@ import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Skeleton from '@/components/ui/Skeleton'
+import EmptyState from '@/components/ui/EmptyState'
 import Modal from '@/components/ui/Modal'
 import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
 
@@ -126,6 +127,26 @@ export default function CrossDept() {
     )
   }
 
+  if (errorReqs) {
+    return (
+      <div className="p-4 sm:p-6 max-w-7xl mx-auto">
+        <Card className="p-12 text-center flex flex-col items-center justify-center border-danger-200 dark:border-danger-900 bg-danger-50/20">
+          <AlertTriangle className="h-10 w-10 text-danger-500 mb-3" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            Erreur lors du chargement des demandes inter-département
+          </h2>
+          <p className="text-xs text-slate-500 mt-1 mb-4">
+            Impossible de récupérer les données. Veuillez réessayer.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => refetch()}>
+            <RefreshCw className="h-4 w-4 mr-1.5" />
+            Réessayer
+          </Button>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       {/* ── Header ── */}
@@ -174,9 +195,15 @@ export default function CrossDept() {
       {/* ── Requests Table ── */}
       <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
         {filteredRequests.length === 0 ? (
-          <div className="py-16 text-center text-xs text-slate-400">
-            Aucune demande d'accès inter-département pour le moment.
-          </div>
+          <EmptyState
+            icon={ArrowLeftRight}
+            title="Aucune demande inter-département"
+            description={
+              searchQuery
+                ? 'Aucune demande ne correspond à votre recherche.'
+                : "Vous n'avez formulé aucune demande d'accès inter-département pour le moment."
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">

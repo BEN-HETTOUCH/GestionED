@@ -151,15 +151,35 @@ export default function MyRequests() {
             <Skeleton key={i} height="h-16" rounded="rounded-xl" />
           ))}
         </Card>
+      ) : errorDocs ? (
+        <Card className="p-12 text-center flex flex-col items-center justify-center border-danger-200 dark:border-danger-900 bg-danger-50/20">
+          <AlertTriangle className="h-10 w-10 text-danger-500 mb-3" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            Impossible de charger vos demandes
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">
+            Une erreur est survenue lors de la récupération des données.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetchDocs()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition-colors"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Réessayer
+          </button>
+        </Card>
       ) : (
         <div className="space-y-4">
           {/* TAB 1: MES TÉLÉVERSEMENTS */}
           {activeTab === 'uploads' && (
             <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
               {myUploads.length === 0 ? (
-                <div className="py-16 text-center text-xs text-slate-400">
-                  Vous n'avez soumis aucun document pour le moment.
-                </div>
+                <EmptyState
+                  icon={UploadCloud}
+                  title="Aucun téléversement"
+                  description="Vous n'avez soumis aucun document pour le moment."
+                />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -228,9 +248,11 @@ export default function MyRequests() {
           {activeTab === 'versions' && (
             <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
               {myPendingVersions.length === 0 ? (
-                <div className="py-16 text-center text-xs text-slate-400">
-                  Aucune modification de version en cours de validation.
-                </div>
+                <EmptyState
+                  icon={FileCheck2}
+                  title="Aucune modification en attente"
+                  description="Aucune révision de version en cours de validation."
+                />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -280,9 +302,11 @@ export default function MyRequests() {
           {activeTab === 'access' && (
             <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
               {myAccessRequests.length === 0 ? (
-                <div className="py-16 text-center text-xs text-slate-400">
-                  Aucune demande d'accès inter-département formulée.
-                </div>
+                <EmptyState
+                  icon={KeyRound}
+                  title="Aucune demande d'accès"
+                  description="Aucune demande d'accès inter-département formulée."
+                />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
@@ -330,9 +354,11 @@ export default function MyRequests() {
           {activeTab === 'deletions' && (
             <Card className="overflow-hidden border-slate-200 dark:border-slate-800">
               {myDeletionRequests.length === 0 ? (
-                <div className="py-16 text-center text-xs text-slate-400">
-                  Aucune demande de suppression enregistrée.
-                </div>
+                <EmptyState
+                  icon={Trash2}
+                  title="Aucune demande de suppression"
+                  description="Aucune demande de suppression enregistrée."
+                />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">

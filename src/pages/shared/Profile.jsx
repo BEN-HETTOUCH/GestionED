@@ -448,7 +448,7 @@ export default function Profile() {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               {[
                 { code: 'fr', label: 'Français (FR)', active: true },
                 { code: 'ar', label: 'العربية (AR)', placeholder: true },

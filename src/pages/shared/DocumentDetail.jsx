@@ -355,7 +355,7 @@ export default function DocumentDetail() {
               variant="outline"
               size="sm"
               onClick={() => setShowCrossDeptModal(true)}
-              className="border-indigo-200 text-indigo-600 dark:text-indigo-400"
+              className="border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400"
             >
               <KeyRound className="h-4 w-4 mr-1.5" />
               Demander l'accès
@@ -554,7 +554,7 @@ export default function DocumentDetail() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800">
                 <span className="text-slate-400 block mb-0.5">Propriétaire</span>
                 <span className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
@@ -773,8 +773,14 @@ export default function DocumentDetail() {
                       </div>
                     ))
                   ) : (
-                    <div className="py-8 text-center text-xs text-slate-400">
-                      Aucun accès temporaire octroyé sur ce document.
+                    <div className="py-10 flex flex-col items-center justify-center gap-2 text-center">
+                      <KeyRound className="h-8 w-8 text-slate-300 dark:text-slate-600" />
+                      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        Aucun accès temporaire octroyé
+                      </p>
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                        Les accès actifs sur ce document s'afficheront ici.
+                      </p>
                     </div>
                   )}
                 </div>
