@@ -9,6 +9,7 @@ import Login from '@/pages/auth/Login'
 import Dashboard from '@/pages/shared/Dashboard'
 import Documents from '@/pages/shared/Documents'
 import DocumentDetail from '@/pages/shared/DocumentDetail'
+import Validations from '@/pages/admin-dept/Validations'
 import ForbiddenPage from '@/pages/shared/ForbiddenPage'
 import NotFoundPage from '@/pages/shared/NotFoundPage'
 import PlaceholderPage from '@/pages/shared/PlaceholderPage'
@@ -57,16 +58,7 @@ export default function AppRoutes() {
               <RoleRoute allowedRoles={[ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT]} />
             }
           >
-            <Route
-              path="/validations"
-              element={
-                <PlaceholderPage
-                  title="Validations"
-                  description="Validez ou refusez les documents soumis et les nouvelles versions"
-                  badge="Priorité haute"
-                />
-              }
-            />
+            <Route path="/validations" element={<Validations />} />
             <Route
               path="/employees"
               element={

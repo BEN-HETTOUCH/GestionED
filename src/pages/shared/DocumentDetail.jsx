@@ -239,6 +239,20 @@ export default function DocumentDetail() {
 
         {/* Action Buttons */}
         <div className="flex items-center flex-wrap gap-2">
+          {/* If document is pending validation and user is admin, show shortcut to validation */}
+          {document.status === 'pending' && (user?.role === 'admin_dept' || user?.role === 'super_admin') && (
+            <Link to="/validations">
+              <Button
+                variant="primary"
+                size="sm"
+                className="bg-warning-600 hover:bg-warning-700 font-bold shadow-sm"
+              >
+                <ShieldAlert className="h-4 w-4 mr-1.5" />
+                Valider ce document
+              </Button>
+            </Link>
+          )}
+
           {/* Download */}
           <Button
             variant="outline"

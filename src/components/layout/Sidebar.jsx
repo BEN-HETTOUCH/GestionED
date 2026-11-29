@@ -17,6 +17,8 @@ import {
 } from 'lucide-react'
 import { ROLES, ROLE_LABELS } from '@/constants/roles'
 import { useAuth } from '@/hooks/useAuth'
+import { useQuery } from '@tanstack/react-query'
+import { validationsApi } from '@/api/validations'
 import Avatar from '@/components/ui/Avatar'
 import Tooltip from '@/components/ui/Tooltip'
 
@@ -24,6 +26,17 @@ export default function Sidebar({ collapsed, onToggle }) {
   const { user } = useAuth()
   const location = useLocation()
   const role = user?.role
+  const isAdmin = role === ROLES.SUPER_ADMIN || role === ROLES.ADMIN_DEPT
+
+  // Fetch pending validations count for badge
+  const { data: valRes } = useQuery({
+    queryKey: ['validations', 'pending'],
+    queryFn: () => validationsApi.getPending(),
+    enabled: isAdmin,
+    refetchInterval: 15000,
+  })
+
+  const pendingCount = valRes?.data?.length || 0
 
   // Navigation items grouped by accessibility
   const navItems = [
@@ -119,10 +132,18 @@ export default function Sidebar({ collapsed, onToggle }) {
                   <motion.span
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="relative z-10 truncate"
+                    className="relative z-10 truncate flex-1 flex items-center justify-between"
                   >
-                    {item.label}
+                    <span>{item.label}</span>
+                    {item.to === '/validations' && pendingCount > 0 && (
+                      <span className="ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-warning-500 text-white shadow-sm">
+                        {pendingCount}
+                      </span>
+                    )}
                   </motion.span>
+                )}
+                {collapsed && item.to === '/validations' && pendingCount > 0 && (
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-warning-500 ring-2 ring-white dark:ring-slate-900" />
                 )}
               </NavLink>
             )

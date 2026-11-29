@@ -204,7 +204,7 @@ export default function Dashboard() {
       <motion.div variants={itemVariants} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Bonjour, {user?.name || 'Collaborateur'} 👋
+            Bonjour, {user?.name || 'Collaborateur'} 
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2">
             <span>Espace <span className="font-semibold text-primary-600 dark:text-primary-400">{ROLE_LABELS[user?.role] || user?.role}</span></span>
