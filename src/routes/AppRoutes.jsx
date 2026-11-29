@@ -10,6 +10,7 @@ import Dashboard from '@/pages/shared/Dashboard'
 import Documents from '@/pages/shared/Documents'
 import DocumentDetail from '@/pages/shared/DocumentDetail'
 import Validations from '@/pages/admin-dept/Validations'
+import GrantAccess from '@/pages/admin-dept/GrantAccess'
 import ForbiddenPage from '@/pages/shared/ForbiddenPage'
 import NotFoundPage from '@/pages/shared/NotFoundPage'
 import PlaceholderPage from '@/pages/shared/PlaceholderPage'
@@ -68,15 +69,7 @@ export default function AppRoutes() {
                 />
               }
             />
-            <Route
-              path="/grant-access"
-              element={
-                <PlaceholderPage
-                  title="Attribution d'accès temporaires"
-                  description="Accordez des accès temporaires en lecture ou modification avec date d'expiration"
-                />
-              }
-            />
+            <Route path="/grant-access" element={<GrantAccess />} />
             <Route
               path="/cross-dept"
               element={

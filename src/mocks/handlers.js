@@ -728,6 +728,36 @@ export const handlers = [
     return ok(newGrant, 'Accès temporaire accordé avec succès.', 201)
   }),
 
+  // ── ACCESS GRANTS: PUT /access-grants/:id ──────────────────────
+  http.put(`${BASE}/access-grants/:id`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    if (auth.user.role === 'employe') {
+      return err('Action non autorisée.', null, 403)
+    }
+
+    const id = parseInt(params.id, 10)
+    const grant = store.accessGrants.find((g) => g.id === id)
+    if (!grant) {
+      return err('Accès non trouvé.', null, 404)
+    }
+
+    const body = await request.json().catch(() => ({}))
+    const { expires_at, permission } = body
+
+    if (expires_at) {
+      grant.expires_at = new Date(expires_at).toISOString()
+    }
+    if (permission) {
+      grant.permission = permission
+    }
+
+    audit(auth.user.id, 'access.extend', grant.document_id, `Accès prolongé jusqu'au ${grant.expires_at}`)
+    return ok(grant, 'Accès prolongé avec succès.')
+  }),
+
   // ── ACCESS GRANTS: DELETE /access-grants/:id ───────────────────
   http.delete(`${BASE}/access-grants/:id`, async ({ request, params }) => {
     await sleep()

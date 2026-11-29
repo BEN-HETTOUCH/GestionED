@@ -42,6 +42,9 @@ import Avatar from '@/components/ui/Avatar'
 import Skeleton from '@/components/ui/Skeleton'
 import Modal from '@/components/ui/Modal'
 import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
+import GrantAccessModal from '@/components/access/GrantAccessModal'
+import { usersApi } from '@/api/users'
+import { accessGrantsApi } from '@/api/accessGrants'
 
 // Document Detail Page
 export default function DocumentDetail() {
@@ -59,8 +62,28 @@ export default function DocumentDetail() {
   // Modals
   const [showVersionModal, setShowVersionModal] = useState(false)
   const [showCrossDeptModal, setShowCrossDeptModal] = useState(false)
+  const [showGrantModal, setShowGrantModal] = useState(false)
   const [versionNotes, setVersionNotes] = useState('')
   const [crossDeptReason, setCrossDeptReason] = useState('')
+
+  // Fetch employees for grant modal
+  const { data: usersRes } = useQuery({
+    queryKey: ['users'],
+    queryFn: () => usersApi.getAll(),
+  })
+  const employees = (usersRes?.data || []).filter((u) => u.role === 'employe')
+
+  const createGrantMutation = useMutation({
+    mutationFn: (data) => accessGrantsApi.create(data),
+    onSuccess: (res) => {
+      toast.success(res.message || 'Accès temporaire accordé !')
+      setShowGrantModal(false)
+      queryClient.invalidateQueries({ queryKey: ['document', id] })
+    },
+    onError: (err) => {
+      toast.error(err?.message || 'Erreur lors de l\'octroi d\'accès.')
+    },
+  })
 
   // Local comments array for immediate interactive demo
   const [comments, setComments] = useState([
@@ -659,6 +682,20 @@ export default function DocumentDetail() {
               {/* TAB 4: ACCÈS TEMPORAIRES */}
               {activeTab === 'access' && (
                 <div className="space-y-3 text-xs">
+                  {can.grantAccess(user) && (
+                    <div className="flex justify-end pb-1">
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => setShowGrantModal(true)}
+                        className="text-xs h-7"
+                      >
+                        <KeyRound className="h-3.5 w-3.5 mr-1" />
+                        Donner accès
+                      </Button>
+                    </div>
+                  )}
+
                   {document.access_grants && document.access_grants.length > 0 ? (
                     document.access_grants.map((grant) => (
                       <div
@@ -760,6 +797,17 @@ export default function DocumentDetail() {
           </div>
         </div>
       </Modal>
+
+      {/* ── Grant Access Modal from Accès tab ── */}
+      <GrantAccessModal
+        isOpen={showGrantModal}
+        onClose={() => setShowGrantModal(false)}
+        onSubmitGrant={(data) => createGrantMutation.mutate(data)}
+        employees={employees}
+        documents={[document]}
+        preselectedDocId={document.id}
+        isLoading={createGrantMutation.isPending}
+      />
     </div>
   )
 }
