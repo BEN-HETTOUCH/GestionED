@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import { usersApi } from '@/api/users'
 import { departmentsApi } from '@/api/departments'
 import { useAuth } from '@/hooks/useAuth'
+import { ROLES } from '@/constants/roles'
 
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
@@ -44,7 +45,7 @@ const employeeSchema = z.object({
 export default function Employees() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
-  const isSuperAdmin = user?.role === 'super_admin'
+  const isSuperAdmin = user?.role === ROLES.SUPER_ADMIN
 
   // State
   const [searchQuery, setSearchQuery] = useState('')
@@ -68,7 +69,7 @@ export default function Employees() {
   })
   const allUsers = usersRes?.data || []
   // Filter only employees
-  const employees = allUsers.filter((u) => u.role === 'employe')
+  const employees = allUsers.filter((u) => u.role === ROLES.EMPLOYE)
 
   // 2. Fetch departments
   const { data: deptsRes } = useQuery({

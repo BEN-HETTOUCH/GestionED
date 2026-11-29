@@ -22,6 +22,7 @@ import { accessGrantsApi } from '@/api/accessGrants'
 import { documentsApi } from '@/api/documents'
 import { usersApi } from '@/api/users'
 import { useAuth } from '@/hooks/useAuth'
+import { ROLES } from '@/constants/roles'
 
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
@@ -91,7 +92,7 @@ export default function GrantAccess() {
     queryKey: ['users'],
     queryFn: () => usersApi.getAll(),
   })
-  const employees = (usersRes?.data || []).filter((u) => u.role === 'employe')
+  const employees = (usersRes?.data || []).filter((u) => u.role === ROLES.EMPLOYE)
 
   // ── Create Grant Mutation ──
   const createGrantMutation = useMutation({

@@ -34,6 +34,7 @@ import { documentsApi } from '@/api/documents'
 import { crossDeptApi } from '@/api/crossDept'
 import { useAuth } from '@/hooks/useAuth'
 import { can } from '@/utils/can'
+import { ROLES } from '@/constants/roles'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/ui/StatusBadge'
@@ -87,7 +88,7 @@ export default function DocumentDetail() {
     queryKey: ['users'],
     queryFn: () => usersApi.getAll(),
   })
-  const employees = (usersRes?.data || []).filter((u) => u.role === 'employe')
+  const employees = (usersRes?.data || []).filter((u) => u.role === ROLES.EMPLOYE)
 
   const createGrantMutation = useMutation({
     mutationFn: (data) => accessGrantsApi.create(data),
@@ -180,7 +181,7 @@ export default function DocumentDetail() {
       {
         id: Date.now(),
         author: user?.name || 'Moi',
-        role: user?.role === 'super_admin' ? 'Super Admin' : user?.role === 'admin_dept' ? 'Admin Dép.' : 'Employé',
+        role: user?.role === ROLES.SUPER_ADMIN ? 'Super Admin' : user?.role === ROLES.ADMIN_DEPT ? 'Admin Dép.' : 'Employé',
         date: "À l'instant",
         text: newComment.trim(),
       },
@@ -273,7 +274,7 @@ export default function DocumentDetail() {
   const canEdit = can.editDocument(user, document, document.access_grants)
   const canDelete = can.deleteDocument(user, document)
   const isDifferentDepartment =
-    user?.role !== 'super_admin' && document.department_id !== user?.department_id
+    user?.role !== ROLES.SUPER_ADMIN && document.department_id !== user?.department_id
 
   const tabs = [
     { id: 'versions', label: `Versions (${document.versions?.length || 1})`, icon: History },
@@ -312,7 +313,7 @@ export default function DocumentDetail() {
         {/* Action Buttons */}
         <div className="flex items-center flex-wrap gap-2">
           {/* If document is pending validation and user is admin, show shortcut to validation */}
-          {document.status === 'pending' && (user?.role === 'admin_dept' || user?.role === 'super_admin') && (
+          {document.status === 'pending' && (user?.role === ROLES.ADMIN_DEPT || user?.role === ROLES.SUPER_ADMIN) && (
             <Link to="/validations">
               <Button
                 variant="primary"
@@ -375,7 +376,7 @@ export default function DocumentDetail() {
               <Trash2 className="h-4 w-4 mr-1.5" />
               Supprimer
             </Button>
-          ) : user?.role === 'employe' ? (
+          ) : user?.role === ROLES.EMPLOYE ? (
             <Button
               variant="ghost"
               size="sm"

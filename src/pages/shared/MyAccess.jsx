@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   KeyRound,
@@ -29,6 +29,7 @@ import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
 
 export default function MyAccess() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [searchQuery, setSearchQuery] = useState('')
   const [extendingGrant, setExtendingGrant] = useState(null)
@@ -156,7 +157,7 @@ export default function MyAccess() {
             action={{
               label: 'Parcourir les documents',
               icon: <ArrowRight className="h-4 w-4" />,
-              href: '/documents',
+              onClick: () => navigate('/documents'),
             }}
           />
         </Card>

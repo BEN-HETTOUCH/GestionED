@@ -20,6 +20,7 @@ import {
 import { toast } from 'sonner'
 import { validationsApi } from '@/api/validations'
 import { useAuth } from '@/hooks/useAuth'
+import { ROLES } from '@/constants/roles'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/ui/StatusBadge'
@@ -210,7 +211,7 @@ export default function Validations() {
             </span>
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {user?.role === 'super_admin'
+            {user?.role === ROLES.SUPER_ADMIN
               ? 'Arbitrage et validation des téléversements des administrateurs de département'
               : 'Revue et approbation des documents soumis par les employés de votre département'}
           </p>

@@ -65,8 +65,8 @@ const DEMOS = [
 ];
 
 const schema = z.object({
-  email: z.string().min(1, "Adresse e-mail requise").email("Adresse e-mail invalide"),
-  password: z.string().min(1, "Mot de passe requis"),
+  email: z.string().min(1, "L'adresse email est requise").email("Format d'adresse email invalide"),
+  password: z.string().min(1, "Le mot de passe est requis"),
   remember: z.boolean().optional(),
 });
 

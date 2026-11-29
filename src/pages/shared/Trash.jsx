@@ -162,7 +162,7 @@ export default function Trash() {
         </Card>
       ) : filteredDocs.length === 0 ? (
         <EmptyState
-          icon={Trash2}
+          icon={<Trash2 className="h-8 w-8" />}
           title="La corbeille est vide"
           description={
             search

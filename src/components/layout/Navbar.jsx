@@ -9,6 +9,7 @@ import {
   Menu,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { ROLES } from '@/constants/roles'
 import Avatar from '@/components/ui/Avatar'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import NotificationBell from './NotificationBell'
@@ -105,7 +106,7 @@ export default function Navbar({
                 {user?.name || 'Utilisateur'}
               </span>
               <span className="text-[10px] text-slate-400 leading-tight">
-                {user?.department_name || (user?.role === 'super_admin' ? 'Super Admin' : '')}
+                {user?.department_name || (user?.role === ROLES.SUPER_ADMIN ? 'Super Admin' : '')}
               </span>
             </div>
             <ChevronDown className="h-3.5 w-3.5 text-slate-400" />

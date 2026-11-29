@@ -20,6 +20,13 @@ export default function EmptyState({
   action,
   className = '',
 }) {
+  // Support both JSX element (<Trash2 />) and component reference (Trash2)
+  const IconEl = icon
+    ? React.isValidElement(icon)
+      ? icon
+      : React.createElement(icon, { className: 'h-8 w-8' })
+    : null
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -30,9 +37,9 @@ export default function EmptyState({
         className,
       ].join(' ')}
     >
-      {icon && (
+      {IconEl && (
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
-          <span className="[&>svg]:h-8 [&>svg]:w-8">{icon}</span>
+          <span className="[&>svg]:h-8 [&>svg]:w-8">{IconEl}</span>
         </div>
       )}
 

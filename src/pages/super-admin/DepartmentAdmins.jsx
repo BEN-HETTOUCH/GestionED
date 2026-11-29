@@ -21,6 +21,7 @@ import {
 import { toast } from 'sonner'
 import { usersApi } from '@/api/users'
 import { departmentsApi } from '@/api/departments'
+import { ROLES } from '@/constants/roles'
 
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
@@ -50,7 +51,7 @@ export default function DepartmentAdmins() {
     queryFn: () => usersApi.getAll(),
   })
   const allUsers = usersRes?.data || []
-  const deptAdmins = allUsers.filter((u) => u.role === 'admin_dept')
+  const deptAdmins = allUsers.filter((u) => u.role === ROLES.ADMIN_DEPT)
 
   // 2. Fetch departments
   const { data: deptsRes } = useQuery({

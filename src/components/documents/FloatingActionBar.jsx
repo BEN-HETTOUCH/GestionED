@@ -363,7 +363,7 @@ export default function FloatingActionBar({
                   <p className="text-xs text-slate-400 p-4 text-center">Aucun dossier dans ce département.</p>
                 ) : (
                   currentDept?.folders.map((folder) => {
-                    const isSelected = selectedFolderId === folder.id
+                    const isSelected = String(selectedFolderId) === String(folder.id)
                     return (
                       <button
                         key={folder.id}

@@ -21,12 +21,19 @@ const VARIANTS = {
     'bg-[var(--color-surface-secondary)] text-[var(--color-text-primary)] ' +
     'border border-[var(--color-border)] shadow-xs ' +
     'hover:bg-[var(--color-surface-tertiary)]',
+  outline:
+    'bg-transparent text-[var(--color-text-primary)] ' +
+    'border border-[var(--color-border)] shadow-xs ' +
+    'hover:bg-[var(--color-surface-secondary)]',
   ghost:
     'bg-transparent text-[var(--color-text-secondary)] ' +
     'hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]',
   danger:
     'bg-danger-600 text-white shadow-md ' +
     'hover:bg-danger-700 focus-visible:ring-danger-500',
+  success:
+    'bg-accent-600 text-white shadow-md ' +
+    'hover:bg-accent-700 focus-visible:ring-accent-500',
 }
 
 const SIZES = {
