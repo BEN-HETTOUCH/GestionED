@@ -11,7 +11,7 @@ import {
   useReducedMotion,
   animate,
 } from "framer-motion";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Sun, Moon, User, Loader2 } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Sun, Moon, User, ShieldCheck, Building2, UserCircle2, Loader2, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import FolderLogo from "@/components/ui/FolderLogo";
 
@@ -29,9 +29,39 @@ const TEXT = {
 };
 
 const DEMOS = [
-  { id: "super", name: "Super Admin", email: "super@ged.ma" },
-  { id: "rh", name: "Admin RH", email: "admin.rh@ged.ma" },
-  { id: "emp", name: "Employé", email: "employe@ged.ma" },
+  {
+    id: "super",
+    name: "Super Admin",
+    email: "super@ged.ma",
+    role: "Direction",
+    icon: ShieldCheck,
+    accent: "#0e7063",
+    accentDark: "#34d399",
+    bgLight: "rgba(14, 112, 99, 0.08)",
+    bgDark: "rgba(52, 211, 153, 0.08)",
+  },
+  {
+    id: "rh",
+    name: "Admin RH",
+    email: "admin.rh@ged.ma",
+    role: "Département",
+    icon: Building2,
+    accent: "#b45309",
+    accentDark: "#fbbf24",
+    bgLight: "rgba(180, 83, 9, 0.08)",
+    bgDark: "rgba(251, 191, 36, 0.08)",
+  },
+  {
+    id: "emp",
+    name: "Employé",
+    email: "employe@ged.ma",
+    role: "Consultant",
+    icon: UserCircle2,
+    accent: "#4338ca",
+    accentDark: "#818cf8",
+    bgLight: "rgba(67, 56, 202, 0.08)",
+    bgDark: "rgba(129, 140, 248, 0.08)",
+  },
 ];
 
 const schema = z.object({
@@ -558,37 +588,96 @@ export default function Login() {
 
             {/* comptes demo */}
             <motion.div variants={item} className="mt-5">
-              <div className="flex items-center gap-4 text-[11.5px] font-medium uppercase tracking-[0.12em] text-[var(--lg-muted)]">
-                <span className="h-px flex-1 bg-[var(--lg-card-border)]" />
-                Comptes de démonstration (1 clic)
-                <span className="h-px flex-1 bg-[var(--lg-card-border)]" />
+              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--lg-muted)]">
+                <span className="h-px flex-1 bg-[var(--lg-card-border)]/70" />
+                <span className="flex items-center gap-1.5 px-3">
+                  <Sparkles size={12} className="text-[var(--lg-accent)]" />
+                  Comptes de test (1 clic)
+                </span>
+                <span className="h-px flex-1 bg-[var(--lg-card-border)]/70" />
               </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-3">
+              <div className="mt-3.5 grid grid-cols-3 gap-2.5 sm:gap-3">
                 {DEMOS.map((d) => {
                   const active = selected === d.id;
+                  const Icon = d.icon;
                   return (
                     <motion.button
                       key={d.id}
                       type="button"
                       onClick={() => fillDemo(d)}
-                      whileHover={{ y: -3 }}
-                      whileTap={{ scale: 0.97 }}
+                      whileHover={{ y: -3, transition: { duration: 0.2 } }}
+                      whileTap={{ scale: 0.96 }}
                       aria-pressed={active}
-                      className={`relative rounded-xl border bg-[var(--lg-demo-bg)] p-3 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--lg-focus)] ${
-                        active ? "border-[var(--lg-accent)] ring-1 ring-[var(--lg-accent)]" : "border-[var(--lg-card-border)]"
+                      className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-3 text-left transition-all duration-300 sm:p-3.5 ${
+                        active
+                          ? "bg-[var(--lg-card)] shadow-[0_8px_24px_-6px_rgba(0,0,0,0.18)] ring-2 ring-[var(--lg-accent)]"
+                          : "border border-[var(--lg-card-border)] bg-[var(--lg-demo-bg)]/80 hover:border-[var(--lg-muted)]/40 hover:bg-[var(--lg-card)] hover:shadow-sm"
                       }`}
                     >
-                      <span
-                        className={`absolute right-3 top-3 h-2.5 w-2.5 rounded-full ${
-                          active ? "bg-[var(--lg-accent)]" : "bg-[var(--lg-card-border)]"
-                        }`}
-                      />
-                      <span className={active ? "text-[var(--lg-accent)]" : "text-[var(--lg-muted)]"}>
-                        <User size={16} />
-                      </span>
-                      <span className="mt-2 block text-[14.5px] font-semibold">{d.name}</span>
-                      <span className="mt-0.5 block truncate text-[12px] text-[var(--lg-muted)]">({d.email})</span>
+                      {/* Gradient glow spotlight on active */}
+                      {active && (
+                        <motion.div
+                          layoutId="activeGlow"
+                          className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-[var(--lg-accent)]/15 blur-xl"
+                          transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                        />
+                      )}
+
+                      {/* Header: Icon badge + Ping Status */}
+                      <div className="relative z-10 flex items-center justify-between">
+                        <div
+                          className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all duration-300 ${
+                            active
+                              ? "bg-[var(--lg-accent)] text-white shadow-sm"
+                              : "bg-[var(--lg-badge)] text-[var(--lg-muted)] group-hover:scale-105 group-hover:text-[var(--lg-ink)]"
+                          }`}
+                        >
+                          <Icon size={15} strokeWidth={2.2} />
+                        </div>
+
+                        {/* Animated status ring */}
+                        <div className="relative flex h-2.5 w-2.5 items-center justify-center">
+                          {active && (
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--lg-accent)] opacity-60" />
+                          )}
+                          <span
+                            className={`relative inline-flex h-2 w-2 rounded-full transition-colors duration-300 ${
+                              active ? "bg-[var(--lg-accent)]" : "bg-[var(--lg-muted)]/40"
+                            }`}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Info & labels */}
+                      <div className="relative z-10 mt-3.5">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="block truncate text-[13.5px] font-bold tracking-tight text-[var(--lg-ink)]">
+                            {d.name}
+                          </span>
+                        </div>
+                        <span className="mt-0.5 block truncate text-[11px] font-medium text-[var(--lg-muted)] transition-colors group-hover:text-[var(--lg-ink)]/70">
+                          {d.email}
+                        </span>
+                      </div>
+
+                      {/* Bottom active pill indicator */}
+                      <div className="relative z-10 mt-2.5 flex items-center justify-between border-t border-[var(--lg-card-border)]/50 pt-2">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider ${
+                            active
+                              ? "bg-[var(--lg-accent)]/15 text-[var(--lg-accent)]"
+                              : "bg-[var(--lg-badge)] text-[var(--lg-muted)]"
+                          }`}
+                        >
+                          {d.role}
+                        </span>
+                        {active && (
+                          <span className="text-[10px] font-semibold text-[var(--lg-accent)]">
+                            Actif ✓
+                          </span>
+                        )}
+                      </div>
                     </motion.button>
                   );
                 })}

@@ -304,7 +304,10 @@
   --lg-btn-text: #fbf9f4;
   --lg-chip-bg: #f6f2e8;
   --lg-chip-text: #14201d;
-  --lg-demo-bg: #faf8f2;
+  --lg-demo-bg: #ece6d8;
+  --lg-demo-border: transparent;
+  --lg-demo-active-border: #0e4a43;
+  --lg-demo-dot: #cac1b0;
   --lg-accent: #0b4f4a;
   --lg-danger: #b83232;
   --lg-focus: rgba(11, 79, 74, 0.22);
@@ -326,7 +329,10 @@
   --lg-btn-text: #07201b;
   --lg-chip-bg: #121c18;
   --lg-chip-text: #ede8dc;
-  --lg-demo-bg: #111b17;
+  --lg-demo-bg: #14201c;
+  --lg-demo-border: #1a2924;
+  --lg-demo-active-border: #43b99e;
+  --lg-demo-dot: #2a3a34;
   --lg-accent: #43b99e;
   --lg-danger: #f07178;
   --lg-focus: rgba(67, 185, 158, 0.3);
