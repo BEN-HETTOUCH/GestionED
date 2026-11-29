@@ -13,7 +13,12 @@ import Avatar from '@/components/ui/Avatar'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import NotificationBell from './NotificationBell'
 
-export default function Navbar({ title = 'Tableau de bord', breadcrumb = [], onMobileMenuOpen }) {
+export default function Navbar({
+  title = 'Tableau de bord',
+  breadcrumb = [],
+  onMobileMenuOpen,
+  onOpenCommandPalette,
+}) {
   const { user, logout } = useAuth()
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const menuRef = useRef(null)
@@ -64,16 +69,22 @@ export default function Navbar({ title = 'Tableau de bord', breadcrumb = [], onM
         </div>
       </div>
 
-      {/* Middle: Global Search Input (UI placeholder) */}
+      {/* Middle: Global Search Input / Command Palette Trigger */}
       <div className="hidden md:flex items-center flex-1 max-w-md mx-4">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Rechercher un document, dossier, mot-clé..."
-            className="w-full h-9 pl-9 pr-4 text-xs rounded-xl bg-slate-100/70 dark:bg-slate-900/70 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 focus:border-primary-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-primary-500/20 text-slate-800 dark:text-slate-200 transition-all placeholder-slate-400"
-          />
-        </div>
+        <button
+          type="button"
+          onClick={onOpenCommandPalette}
+          className="w-full h-9 px-3 text-xs rounded-xl bg-slate-100/70 dark:bg-slate-900/70 border border-slate-200/50 dark:border-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700 flex items-center justify-between text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-all cursor-pointer group"
+          aria-label="Ouvrir la palette de commande"
+        >
+          <div className="flex items-center gap-2">
+            <Search className="h-4 w-4 text-slate-400 group-hover:text-primary-500 transition-colors" />
+            <span>Rechercher un document, action, page...</span>
+          </div>
+          <kbd className="hidden sm:inline-flex items-center gap-0.5 text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 shadow-2xs">
+            ⌘K
+          </kbd>
+        </button>
       </div>
 
       {/* Right Actions: ThemeToggle, Notifications, User Menu */}

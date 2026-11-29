@@ -34,6 +34,16 @@ export default function Modal({
   className = '',
 }) {
   const panelRef = useRef(null)
+  const previousActiveElement = useRef(null)
+
+  // Save active element to restore focus when closing
+  useEffect(() => {
+    if (isOpen) {
+      previousActiveElement.current = document.activeElement
+    } else if (previousActiveElement.current && typeof previousActiveElement.current.focus === 'function') {
+      previousActiveElement.current.focus()
+    }
+  }, [isOpen])
 
   // ESC to close
   useEffect(() => {

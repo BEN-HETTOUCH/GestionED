@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
+import CommandPalette from '@/components/ui/CommandPalette'
+import OnboardingTour from '@/components/ui/OnboardingTour'
 
 // Map path to French Title and Breadcrumbs
 const ROUTE_INFO = {
@@ -27,7 +29,20 @@ const ROUTE_INFO = {
 export default function MainLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
   const location = useLocation()
+
+  // Global Ctrl+K / Cmd+K shortcut listener
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault()
+        setCommandPaletteOpen((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   const currentInfo =
     ROUTE_INFO[location.pathname] || {
@@ -52,6 +67,7 @@ export default function MainLayout() {
           title={currentInfo.title}
           breadcrumb={currentInfo.breadcrumb}
           onMobileMenuOpen={() => setMobileMenuOpen(true)}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         />
 
         {/* Scrollable Page Outlet with Animated Page Transition */}
@@ -70,6 +86,15 @@ export default function MainLayout() {
           </AnimatePresence>
         </main>
       </div>
+
+      {/* Global Command Palette (Ctrl+K) */}
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+      />
+
+      {/* Role-Specific First-Login Guided Onboarding Tour */}
+      <OnboardingTour />
     </div>
   )
 }

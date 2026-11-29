@@ -27,6 +27,15 @@ export default function Drawer({
   width = 'md',
 }) {
   const drawerRef = useRef(null)
+  const previousActiveElement = useRef(null)
+
+  useEffect(() => {
+    if (isOpen) {
+      previousActiveElement.current = document.activeElement
+    } else if (previousActiveElement.current && typeof previousActiveElement.current.focus === 'function') {
+      previousActiveElement.current.focus()
+    }
+  }, [isOpen])
 
   useEffect(() => {
     if (!isOpen) return
