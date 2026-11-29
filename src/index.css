@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================
    TAILWIND v4 — THEME TOKENS (CSS variables via @theme)
@@ -284,3 +285,66 @@
     background-clip: text;
   }
 }
+
+/* ===== Login: alwan (light / dark) ===== */
+:root {
+  --lg-hero: #0e4a43;
+  --lg-hero-deep: #093a35;
+  --lg-page: #f2ede1;
+  --lg-card: #faf8f2;
+  --lg-card-border: #ddd6c6;
+  --lg-field: #f1ecdf;
+  --lg-field-border: #dcd4c2;
+  --lg-ink: #14201d;
+  --lg-muted: #5e665f;
+  --lg-badge: #ece6d8;
+  --lg-btn: #0b4f4a;
+  --lg-btn-hover: #083c38;
+  --lg-btn-text: #fbf9f4;
+  --lg-chip-bg: #f6f2e8;
+  --lg-chip-text: #14201d;
+  --lg-demo-bg: #faf8f2;
+  --lg-accent: #0b4f4a;
+  --lg-danger: #b83232;
+  --lg-focus: rgba(11, 79, 74, 0.22);
+}
+.dark {
+  --lg-hero: #0d3f39;
+  --lg-hero-deep: #082f2b;
+  --lg-page: #0b1411;
+  --lg-card: #111b17;
+  --lg-card-border: #25342f;
+  --lg-field: #172420;
+  --lg-field-border: #2a3a35;
+  --lg-ink: #ede8dc;
+  --lg-muted: #8f9c95;
+  --lg-badge: #1a2823;
+  --lg-btn: #43b99e;
+  --lg-btn-hover: #5ccdb3;
+  --lg-btn-text: #07201b;
+  --lg-chip-bg: #121c18;
+  --lg-chip-text: #ede8dc;
+  --lg-demo-bg: #111b17;
+  --lg-accent: #43b99e;
+  --lg-danger: #f07178;
+  --lg-focus: rgba(67, 185, 158, 0.3);
+}
+
+.lg-serif { font-family: "Fraunces", Georgia, serif; }
+.lg-sans  { font-family: "Manrope", system-ui, sans-serif; }
+
+.lg-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 52px 52px;
+  -webkit-mask-image: radial-gradient(ellipse at 45% 45%, #000 35%, transparent 85%);
+  mask-image: radial-gradient(ellipse at 45% 45%, #000 35%, transparent 85%);
+}
+
+/* transition circulaire du theme */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* force les titres a heriter la couleur (bat les regles globales h1/h2) */
+.lg-root :where(h1, h2, h3, h4) { color: inherit; }

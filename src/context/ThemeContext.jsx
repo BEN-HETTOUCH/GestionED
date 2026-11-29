@@ -12,13 +12,30 @@ export function ThemeProvider({ children }) {
   })
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark)
+    if (dark) {
+      document.documentElement.classList.add('dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+    }
     try {
       localStorage.setItem('ged-theme', dark ? 'dark' : 'light')
     } catch {}
   }, [dark])
 
-  const toggle = () => setDark((d) => !d)
+  const toggle = () => {
+    setDark((prev) => {
+      const next = !prev
+      if (next) {
+        document.documentElement.classList.add('dark')
+      } else {
+        document.documentElement.classList.remove('dark')
+      }
+      try {
+        localStorage.setItem('ged-theme', next ? 'dark' : 'light')
+      } catch {}
+      return next
+    })
+  }
 
   return (
     <ThemeContext.Provider value={{ dark, toggle }}>
@@ -32,3 +49,4 @@ export function useTheme() {
   if (!ctx) throw new Error('useTheme must be used within <ThemeProvider>')
   return ctx
 }
+
