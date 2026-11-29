@@ -1,18 +1,26 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { motion, useSpring, useTransform, useReducedMotion } from "framer-motion";
+import {
+  motion,
+  useMotionValue,
+  useSpring,
+  useTransform,
+  useReducedMotion,
+  animate,
+} from "framer-motion";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Sun, Moon, User, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import FolderLogo from "@/components/ui/FolderLogo";
 
 /* ---------- Textes (modifiables ici) ---------- */
 const TEXT = {
   badge: "Entreprise v2.0",
   headline: "L'archivage documentaire précis et souverain.",
   subtitle:
-    "Archivez, classez et partagez vos documents avec des accès maîtrisés par département.",
+    "Archivez, classez et partagez vos documents en toute sécurité.",
   footerLeft: "Plateforme GED conforme ISO 27001",
   footerRight: "© 2026 GED Inc.",
   stamp: ["APPROUVÉ", "· ISO 27001"],
@@ -32,7 +40,12 @@ const schema = z.object({
   remember: z.boolean().optional(),
 });
 
-const SHEET_LINES = [55, 70, 45, 0, 100, 96, 100, 92, 100, 68, 0, 40, 32];
+// [largeur en %, marge haute en px]
+const SHEET_LINES = [
+  [36, 0], [46, 12], [36, 12], [46, 25],
+  [100, 25], [98, 15], [96, 15], [93, 15], [90, 15], [58, 15],
+  [35, 92], [27, 10],
+];
 
 /* ---------- Auto-fit: la colonne droite s'adapte a la hauteur de l'ecran ---------- */
 function FitHeight({ children, pad = 130, className = "" }) {
@@ -75,7 +88,8 @@ function SceneFit({ children, baseW = 700, baseH = 450 }) {
 
   useLayoutEffect(() => {
     const el = wrap.current;
-    const calc = () => setS(Math.min(1, el.clientHeight / baseH, el.clientWidth / baseW));
+    const calc = () =>
+      setS(Math.min(1.3, (el.clientHeight - 32) / baseH, el.clientWidth / baseW));
     calc();
     const ro = new ResizeObserver(calc);
     ro.observe(el);
@@ -84,7 +98,9 @@ function SceneFit({ children, baseW = 700, baseH = 450 }) {
 
   return (
     <div ref={wrap} className="relative z-10 flex min-h-0 flex-1 items-center justify-center">
-      <div style={{ width: baseW, height: baseH, flexShrink: 0, transform: `scale(${s})` }}>{children}</div>
+      <div style={{ width: baseW, height: baseH, flexShrink: 0, transform: `scale(${s})` }}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -152,29 +168,72 @@ function Layer({ mx, my, depth = 10, className = "", children }) {
   );
 }
 
-function Chip({ children, className = "", delay = 0 }) {
+function Chip({ children, className = "", style, delay = 0 }) {
   const reduce = useReducedMotion();
   return (
     <motion.div
+      style={style}
       initial={{ opacity: 0, y: 12 }}
-      animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -7, 0] }}
+      animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -6, 0] }}
       transition={
         reduce
           ? { duration: 0.4, delay }
           : { opacity: { delay, duration: 0.5 }, y: { delay, duration: 5.5, repeat: Infinity, ease: "easeInOut" } }
       }
-      className={`absolute whitespace-nowrap rounded-lg border border-black/5 bg-[var(--lg-chip-bg)] px-4 py-2.5 text-[15px] font-medium text-[var(--lg-chip-text)] shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] ${className}`}
+      className={`absolute whitespace-nowrap rounded-md border border-black/5 bg-[var(--lg-chip-bg)] px-[18px] py-2 text-[16px] font-medium text-[var(--lg-chip-text)] shadow-[0_12px_28px_-10px_rgba(0,0,0,0.5)] ${className}`}
     >
       {children}
     </motion.div>
   );
 }
 
-/* ---------- Panneau gauche ---------- */
+const PAPER_EDGE =
+  "1px 1px 0 #d8d1bc, 2px 2px 0 #d3ccb7, 3px 3px 0 #cec7b1, 0 22px 36px -16px rgba(0,0,0,0.55)";
+
+/* Feuille 3D: epaisseur + reflet qui suit la souris */
+function Sheet({ z = 0, rotate = 0, delay = 0, color = "#f0ead9", h = 410, shine, className = "", children }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, rotate: rotate - 8, y: 40 }}
+      animate={{ opacity: 1, rotate, y: 0 }}
+      transition={{ duration: 0.9, delay, ease: "easeOut" }}
+      style={{ z, height: h, background: color, boxShadow: PAPER_EDGE }}
+      className={`absolute w-[290px] rounded-[3px] ${className}`}
+    >
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-[3px]"
+        style={{
+          backgroundImage:
+            "linear-gradient(115deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 42%, rgba(0,0,0,0.09) 100%)",
+          backgroundSize: "260% 100%",
+          backgroundPosition: shine,
+        }}
+      />
+      {children}
+    </motion.div>
+  );
+}
+
 function HeroPanel() {
   const reduce = useReducedMotion();
-  const mx = useSpring(0, { stiffness: 60, damping: 16 });
-  const my = useSpring(0, { stiffness: 60, damping: 16 });
+  const mx = useSpring(0, { stiffness: 70, damping: 18 });
+  const my = useSpring(0, { stiffness: 70, damping: 18 });
+  const idle = useMotionValue(0.5);
+
+  // mouvement lent permanent (la scene "respire")
+  useEffect(() => {
+    if (reduce) return;
+    const controls = animate(idle, [0.5, 1, 0, 0.5], { duration: 14, repeat: Infinity, ease: "easeInOut" });
+    return () => controls.stop();
+  }, [reduce, idle]);
+
+  // rotation 3D: inclinaison de base + reaction a la souris
+  const rotateX = useTransform([my, idle], ([y, i]) => 9 - y * 12 + (i - 0.5) * 2.5);
+  const rotateY = useTransform([mx, idle], ([x, i]) => -17 + x * 22 + (i - 0.5) * 5);
+  const shine = useTransform(mx, (v) => `${55 - v * 70}% 50%`);
+  const shadowX = useTransform(mx, (v) => v * -40);
+  const shadowY = useTransform(my, (v) => v * -20);
 
   const onMove = (e) => {
     if (reduce) return;
@@ -182,11 +241,16 @@ function HeroPanel() {
     mx.set((e.clientX - r.left) / r.width - 0.5);
     my.set((e.clientY - r.top) / r.height - 0.5);
   };
+  const onLeave = () => {
+    mx.set(0);
+    my.set(0);
+  };
 
   return (
     <aside
       onMouseMove={onMove}
-      className="relative hidden min-h-0 overflow-hidden text-white lg:flex lg:h-full lg:flex-col lg:px-12 lg:py-9"
+      onMouseLeave={onLeave}
+      className="relative hidden min-h-0 overflow-hidden text-white [container-type:inline-size] lg:flex lg:h-full lg:flex-col lg:px-12 lg:py-9"
       style={{ background: "linear-gradient(160deg, var(--lg-hero) 0%, var(--lg-hero-deep) 100%)" }}
     >
       <div className="lg-grid pointer-events-none absolute inset-0" />
@@ -194,7 +258,7 @@ function HeroPanel() {
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <filter id="ink">
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n" />
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" />
         </filter>
       </svg>
 
@@ -205,104 +269,95 @@ function HeroPanel() {
         transition={{ duration: 0.5 }}
         className="relative z-10 flex shrink-0 items-center gap-4"
       >
-        <svg viewBox="0 0 64 52" className="h-10 w-12" fill="currentColor" aria-hidden="true">
-          <path d="M3 7a4 4 0 0 1 4-4h15l6 6h26a4 4 0 0 1 4 4v5H3V7Z" opacity=".9" />
-          <path d="M1.2 21.5A2 2 0 0 1 3 19h57a2 2 0 0 1 1.9 2.6L55.5 45a4 4 0 0 1-3.8 2.8H8a4 4 0 0 1-4-4V23.5Z" />
-        </svg>
-        <span className="lg-sans text-[40px] font-extrabold leading-none tracking-tight">GED</span>
-        <span className="lg-sans rounded-full border border-white/55 px-4 py-1 text-[14px] text-white/90">
+        <FolderLogo className="h-10 w-12 text-white" />
+        <span className="lg-sans text-[38px] font-bold leading-none tracking-tight">GED</span>
+        <span className="lg-sans rounded-full border border-white/45 px-4 py-1 text-[14px] font-light text-white/90">
           {TEXT.badge}
         </span>
       </motion.div>
 
-      {/* scene (s'adapte a la hauteur) */}
-      <SceneFit>
-        <div className="relative h-full w-full">
-          <div className="absolute left-[230px] top-[5px] h-[440px] w-[340px]">
-            {/* feuilles arriere */}
-            <Layer mx={mx} my={my} depth={-10} className="absolute left-[46px] top-[-4px]">
-              <motion.div
-                initial={{ opacity: 0, rotate: 12, y: 30 }}
-                animate={{ opacity: 1, rotate: 3, y: 0 }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className="h-[410px] w-[290px] rounded-[3px] bg-[#e4ddc9] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.5)]"
-              />
-            </Layer>
-            <Layer mx={mx} my={my} depth={-5} className="absolute left-[26px] top-[4px]">
-              <motion.div
-                initial={{ opacity: 0, rotate: 8, y: 30 }}
-                animate={{ opacity: 1, rotate: 1.4, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.12, ease: "easeOut" }}
-                className="h-[410px] w-[290px] rounded-[3px] bg-[#ebe5d2] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.5)]"
-              />
-            </Layer>
+      {/* scene 3D */}
+      <SceneFit baseH={470}>
+        <div className="relative h-full w-full" style={{ perspective: 1500 }}>
+          {/* ombre au sol (bouge a l'oppose de la rotation) */}
+          <motion.div
+            aria-hidden
+            style={{ x: shadowX, y: shadowY }}
+            className="absolute left-[215px] top-[70px] h-[380px] w-[280px] rounded-md bg-black/50 blur-[36px]"
+          />
+
+          {/* pile de feuilles: chaque feuille a sa profondeur (translateZ) */}
+          <motion.div
+            className="absolute left-[205px] top-[24px] h-[410px] w-[290px]"
+            style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+          >
+            <Sheet z={-42} rotate={-2.5} delay={0} color="#dfd8c3" shine={shine} className="left-[-38px] top-[22px]" />
+            <Sheet z={-28} rotate={-1.6} delay={0.08} color="#e5decb" shine={shine} className="left-[6px] top-[-12px]" />
+            <Sheet z={-14} rotate={3} delay={0.14} color="#e8e2cf" h={370} shine={shine} className="left-[28px] top-[30px]" />
 
             {/* feuille avant */}
-            <Layer mx={mx} my={my} depth={8} className="absolute left-0 top-[12px]">
+            <Sheet z={0} rotate={0.8} delay={0.22} shine={shine} className="left-0 top-0 p-8">
+              <p className="lg-sans whitespace-nowrap border-b border-[#7d7a6f]/70 pb-2 text-[12.5px] font-bold uppercase text-[#1b2a4a]">
+                Contrat cadre • Réf-2026-084
+              </p>
+
+              <div className="mt-6">
+                {SHEET_LINES.map(([w, mt], i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ delay: 0.6 + i * 0.06, duration: 0.5, ease: "easeOut" }}
+                    style={{ width: `${w}%`, marginTop: mt, originX: 0 }}
+                    className="h-[1.5px] bg-[#7d7a6f]/70"
+                  />
+                ))}
+              </div>
+
+              {/* tampon */}
               <motion.div
-                initial={{ opacity: 0, rotate: -6, y: 40 }}
-                animate={{ opacity: 1, rotate: -1.2, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.24, ease: "easeOut" }}
-                className="relative h-[410px] w-[290px] rounded-[3px] bg-[#f0ead9] p-7 shadow-[0_24px_50px_-14px_rgba(0,0,0,0.55)]"
+                initial={{ opacity: 0, scale: 1.9, rotate: -26 }}
+                animate={
+                  reduce
+                    ? { opacity: 1, scale: 1, rotate: -17 }
+                    : {
+                        opacity: [0, 1, 1, 1, 0],
+                        scale: [1.9, 0.93, 1, 1, 1],
+                        rotate: [-26, -17, -17, -17, -17],
+                      }
+                }
+                transition={
+                  reduce
+                    ? { duration: 0.3 }
+                    : { duration: 8, times: [0, 0.05, 0.08, 0.93, 1], delay: 0.9, repeat: Infinity, ease: "easeOut" }
+                }
+                style={{ filter: "url(#ink)" }}
+                className="lg-sans absolute left-[118px] top-[258px] rounded-[4px] border-[3px] border-[#a0442f]/90 px-4 py-2 text-center text-[18px] font-extrabold uppercase leading-tight tracking-wide text-[#a0442f]/90 mix-blend-multiply"
               >
-                <p className="lg-sans border-b border-[#8c897d]/70 pb-2 text-[12.5px] font-bold uppercase tracking-wide text-[#1b2a4a]">
-                  Contrat cadre • Réf-2026-084
-                </p>
-                <div className="mt-5 space-y-[11px]">
-                  {SHEET_LINES.map((w, i) =>
-                    w === 0 ? (
-                      <div key={i} className="h-3" />
-                    ) : (
-                      <motion.div
-                        key={i}
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{ delay: 0.6 + i * 0.06, duration: 0.5, ease: "easeOut" }}
-                        style={{ width: `${w}%`, originX: 0 }}
-                        className="h-px bg-[#8c897d]/75"
-                      />
-                    )
-                  )}
-                </div>
-
-                {/* tampon */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 1.9, rotate: -24 }}
-                  animate={
-                    reduce
-                      ? { opacity: 1, scale: 1, rotate: -14 }
-                      : {
-                          opacity: [0, 1, 1, 1, 0],
-                          scale: [1.9, 0.93, 1, 1, 1],
-                          rotate: [-24, -14, -14, -14, -14],
-                        }
-                  }
-                  transition={
-                    reduce
-                      ? { duration: 0.3 }
-                      : { duration: 8, times: [0, 0.05, 0.08, 0.93, 1], delay: 0.9, repeat: Infinity, ease: "easeOut" }
-                  }
-                  style={{ filter: "url(#ink)" }}
-                  className="lg-sans absolute bottom-[58px] right-4 rounded-[3px] border-[2.5px] border-[#a8452e]/90 px-3 py-1.5 text-center text-[15px] font-extrabold uppercase leading-tight tracking-wide text-[#a8452e]/90 mix-blend-multiply"
-                >
-                  <div>{TEXT.stamp[0]}</div>
-                  <div>{TEXT.stamp[1]}</div>
-                </motion.div>
+                <div>{TEXT.stamp[0]}</div>
+                <div>{TEXT.stamp[1]}</div>
               </motion.div>
-            </Layer>
+            </Sheet>
+          </motion.div>
 
-            {/* chips */}
-            <Layer mx={mx} my={my} depth={18} className="absolute inset-0">
-              <Chip className="-left-[185px] top-[150px]" delay={1}>{TEXT.chipLeft}</Chip>
-              <Chip className="left-[190px] bottom-[34px]" delay={1.2}>{TEXT.chipRight}</Chip>
-            </Layer>
-          </div>
+          {/* chips: flottent au-dessus de la pile (parallaxe plus forte = plus proches) */}
+          <Layer mx={mx} my={my} depth={30} className="absolute left-[205px] top-[24px] h-[410px] w-[290px]">
+            <Chip style={{ right: "calc(100% - 22px)", top: 140 }} delay={1}>
+              {TEXT.chipLeft}
+            </Chip>
+            <Chip style={{ left: "calc(100% - 55px)", top: 318 }} delay={1.2}>
+              {TEXT.chipRight}
+            </Chip>
+          </Layer>
         </div>
       </SceneFit>
 
-      {/* texte + footer */}
+      {/* titre + sous-titre + footer */}
       <div className="relative z-10 shrink-0">
-        <h2 className="lg-serif max-w-[620px] text-[clamp(28px,2.5vw,38px)] font-medium leading-[1.12] tracking-tight text-white">
+        <h2
+          className="lg-serif whitespace-nowrap font-medium leading-[1.15] tracking-tight text-white"
+          style={{ fontSize: "clamp(20px, 3.3cqw, 40px)" }}
+        >
           {TEXT.headline.split(" ").map((w, i) => (
             <span key={i} className="mr-[0.26em] inline-block overflow-hidden pb-1 align-bottom">
               <motion.span
@@ -320,7 +375,8 @@ function HeroPanel() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1, duration: 0.6 }}
-          className="lg-sans mt-3 max-w-[560px] text-[15px] leading-relaxed text-white/75"
+          className="lg-sans mt-2.5 whitespace-nowrap leading-relaxed text-white/75"
+          style={{ fontSize: "clamp(12px, 1.9cqw, 16px)" }}
         >
           {TEXT.subtitle}
         </motion.p>

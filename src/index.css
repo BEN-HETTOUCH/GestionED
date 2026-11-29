@@ -288,8 +288,9 @@
 
 /* ===== Login: alwan (light / dark) ===== */
 :root {
-  --lg-hero: #0e4a43;
-  --lg-hero-deep: #093a35;
+  --lg-hero: #1b584f;
+  --lg-hero-deep: #154a43;
+  --lg-grid-line: rgba(255, 255, 255, 0.075);
   --lg-page: #f2ede1;
   --lg-card: #faf8f2;
   --lg-card-border: #ddd6c6;
@@ -309,8 +310,9 @@
   --lg-focus: rgba(11, 79, 74, 0.22);
 }
 .dark {
-  --lg-hero: #0d3f39;
-  --lg-hero-deep: #082f2b;
+  --lg-hero: #0f3732;
+  --lg-hero-deep: #0a2a26;
+  --lg-grid-line: rgba(255, 255, 255, 0.05);
   --lg-page: #0b1411;
   --lg-card: #111b17;
   --lg-card-border: #25342f;
@@ -335,11 +337,11 @@
 
 .lg-grid {
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
-  background-size: 52px 52px;
-  -webkit-mask-image: radial-gradient(ellipse at 45% 45%, #000 35%, transparent 85%);
-  mask-image: radial-gradient(ellipse at 45% 45%, #000 35%, transparent 85%);
+    linear-gradient(var(--lg-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--lg-grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 48%, #000 30%, transparent 88%);
+  mask-image: radial-gradient(ellipse at 50% 48%, #000 30%, transparent 88%);
 }
 
 /* transition circulaire du theme */
