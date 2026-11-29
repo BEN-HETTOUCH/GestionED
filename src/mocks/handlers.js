@@ -758,6 +758,130 @@ export const handlers = [
     return ok(grant, 'Accès prolongé avec succès.')
   }),
 
+  // ── EXTENSION REQUESTS: POST /access-grants/:id/extend-request ─
+  http.post(`${BASE}/access-grants/:id/extend-request`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    const grantId = parseInt(params.id, 10)
+    const body = await request.json().catch(() => ({}))
+    const { days = 7, reason } = body
+
+    if (!reason || !reason.trim()) {
+      return err('Veuillez fournir un motif pour la demande de prolongation.', null, 422)
+    }
+
+    const grant = store.accessGrants.find((g) => g.id === grantId)
+    if (!grant) return err('Accès introuvable.', null, 404)
+
+    const doc = store.documents.find((d) => d.id === grant.document_id)
+
+    const req = {
+      id: store.ids.extensionRequest++,
+      access_grant_id: grantId,
+      document_id: grant.document_id,
+      user_id: auth.user.id,
+      requested_days: parseInt(days, 10),
+      reason: reason.trim(),
+      status: 'pending',
+      created_at: new Date().toISOString(),
+    }
+    store.extensionRequests.unshift(req)
+
+    // Notify admin
+    const deptAdmin = store.users.find((u) => u.role === 'admin_dept' && u.department_id === auth.user.department_id)
+    if (deptAdmin) {
+      store.notifications.unshift({
+        id: store.ids.notification++,
+        user_id: deptAdmin.id,
+        type: 'extension_request',
+        title: 'Demande de prolongation d\'accès',
+        message: `${auth.user.name} demande ${days} jours supplémentaires pour "${doc?.title || 'document'}"`,
+        read: false,
+        related_id: req.id,
+        related_type: 'extension_request',
+        created_at: new Date().toISOString(),
+      })
+    }
+
+    audit(auth.user.id, 'access.extend_request', grant.document_id, `Demande de prolongation : ${reason.trim()}`)
+    return ok(req, 'Demande de prolongation transmise à votre responsable.', 201)
+  }),
+
+  // ── DELETION REQUESTS: GET /deletion-requests ──────────────────
+  http.get(`${BASE}/deletion-requests`, async ({ request }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    let list = store.deletionRequests
+    if (auth.user.role === 'employe') {
+      list = list.filter((r) => r.requester_id === auth.user.id)
+    }
+
+    const enriched = list.map((r) => {
+      const doc = store.documents.find((d) => d.id === r.document_id)
+      const user = store.users.find((u) => u.id === r.requester_id)
+      return {
+        ...r,
+        document_title: doc?.title || 'Document',
+        document_size: doc?.size,
+        requester_name: user?.name || 'Collaborateur',
+      }
+    })
+    return ok(enriched)
+  }),
+
+  // ── DELETION REQUESTS: POST /documents/:id/delete-request ──────
+  http.post(`${BASE}/documents/:id/delete-request`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+
+    const docId = parseInt(params.id, 10)
+    const doc = store.documents.find((d) => d.id === docId)
+    if (!doc) return err('Document non trouvé.', null, 404)
+
+    const body = await request.json().catch(() => ({}))
+    const { reason } = body
+
+    if (!reason || !reason.trim()) {
+      return err('Le motif de suppression est obligatoire.', null, 422)
+    }
+
+    const req = {
+      id: store.ids.deletionRequest++,
+      document_id: docId,
+      requester_id: auth.user.id,
+      reason: reason.trim(),
+      status: 'pending',
+      decided_by: null,
+      decided_at: null,
+      created_at: new Date().toISOString(),
+    }
+    store.deletionRequests.unshift(req)
+
+    // Notify admin
+    const deptAdmin = store.users.find((u) => u.role === 'admin_dept' && u.department_id === doc.department_id)
+    if (deptAdmin) {
+      store.notifications.unshift({
+        id: store.ids.notification++,
+        user_id: deptAdmin.id,
+        type: 'deletion_request',
+        title: 'Demande de suppression',
+        message: `${auth.user.name} demande la suppression de "${doc.title}"`,
+        read: false,
+        related_id: req.id,
+        related_type: 'deletion_request',
+        created_at: new Date().toISOString(),
+      })
+    }
+
+    audit(auth.user.id, 'document.delete_request', doc.id, `Demande de suppression : ${reason.trim()}`)
+    return ok(req, 'Demande de suppression transmise pour arbitrage.', 201)
+  }),
+
   // ── ACCESS GRANTS: DELETE /access-grants/:id ───────────────────
   http.delete(`${BASE}/access-grants/:id`, async ({ request, params }) => {
     await sleep()

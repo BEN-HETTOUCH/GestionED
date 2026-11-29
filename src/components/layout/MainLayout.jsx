@@ -8,6 +8,8 @@ import Navbar from './Navbar'
 const ROUTE_INFO = {
   '/': { title: 'Tableau de bord', breadcrumb: ['Accueil', 'Dashboard'] },
   '/documents': { title: 'Documents', breadcrumb: ['Accueil', 'Gestion des documents'] },
+  '/my-access': { title: 'Mes Accès', breadcrumb: ['Accueil', 'Accès temporaires'] },
+  '/my-requests': { title: 'Mes Demandes', breadcrumb: ['Accueil', 'Suivi des demandes'] },
   '/notifications': { title: 'Notifications', breadcrumb: ['Accueil', 'Centre de notifications'] },
   '/profile': { title: 'Mon Profil', breadcrumb: ['Accueil', 'Paramètres', 'Profil'] },
   '/validations': { title: 'Validations en attente', breadcrumb: ['Administration', 'Validations'] },

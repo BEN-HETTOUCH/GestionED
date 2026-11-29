@@ -183,6 +183,17 @@ const crossDeptRequests = [
   { id:4, document_id:4,  requester_id:11, target_department_id:1, permission:'view', reason:'Plan de formation pour orientation de l\'équipe technique',       status:'rejected', decided_by:1, decided_at:daysAgo(10), created_at:daysAgo(12)  },
 ]
 
+// ── DELETION REQUESTS ─────────────────────────────────────────
+const deletionRequests = [
+  { id:1, document_id:5, requester_id:5, reason:'Fichier obsolète remplacé par une version collaborative en ligne.', status:'pending', decided_by:null, decided_at:null, created_at:daysAgo(1) },
+  { id:2, document_id:25, requester_id:8, reason:'Note de frais traitée et comptabilisée.', status:'approved', decided_by:3, decided_at:daysAgo(2), created_at:daysAgo(4) },
+]
+
+// ── EXTENSION REQUESTS ────────────────────────────────────────
+const extensionRequests = [
+  { id:1, access_grant_id:1, user_id:5, requested_days:14, reason:'Projet de revue financière prolongé de deux semaines.', status:'pending', decided_by:null, created_at:daysAgo(0.5) },
+]
+
 // ── AUDIT LOG ─────────────────────────────────────────────────
 const auditLog = [
   { id:1,  user_id:5,  action:'document.upload',     document_id:5,    details:'Téléversement initial — Support formation Excel avancé',  created_at:daysAgo(1)   },
@@ -211,10 +222,12 @@ export const store = {
   accessGrants:      [...accessGrants],
   notifications:     [...notifications],
   crossDeptRequests: [...crossDeptRequests],
+  deletionRequests:  [...deletionRequests],
+  extensionRequests: [...extensionRequests],
   auditLog:          [...auditLog],
   sessions:          new Map(), // token → userId
   ids: {
     document: 41, version: _vid, accessGrant: 8,
-    notification: 10, crossDeptRequest: 5, auditLog: 15,
+    notification: 10, crossDeptRequest: 5, deletionRequest: 3, extensionRequest: 2, auditLog: 15,
   },
 }

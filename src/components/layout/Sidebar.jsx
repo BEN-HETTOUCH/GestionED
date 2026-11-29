@@ -43,6 +43,8 @@ export default function Sidebar({ collapsed, onToggle }) {
     // Shared
     { to: '/', label: 'Tableau de bord', icon: Home, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT, ROLES.EMPLOYE] },
     { to: '/documents', label: 'Documents', icon: Files, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT, ROLES.EMPLOYE] },
+    { to: '/my-access', label: 'Mes accès', icon: KeyRound, roles: [ROLES.EMPLOYE, ROLES.ADMIN_DEPT] },
+    { to: '/my-requests', label: 'Mes demandes', icon: GitPullRequest, roles: [ROLES.EMPLOYE, ROLES.ADMIN_DEPT] },
 
     // Admin Dept & Super Admin
     { to: '/validations', label: 'Validations', icon: CheckSquare, roles: [ROLES.SUPER_ADMIN, ROLES.ADMIN_DEPT] },

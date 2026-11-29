@@ -9,6 +9,8 @@ import Login from '@/pages/auth/Login'
 import Dashboard from '@/pages/shared/Dashboard'
 import Documents from '@/pages/shared/Documents'
 import DocumentDetail from '@/pages/shared/DocumentDetail'
+import MyAccess from '@/pages/shared/MyAccess'
+import MyRequests from '@/pages/shared/MyRequests'
 import Validations from '@/pages/admin-dept/Validations'
 import GrantAccess from '@/pages/admin-dept/GrantAccess'
 import ForbiddenPage from '@/pages/shared/ForbiddenPage'
@@ -31,6 +33,8 @@ export default function AppRoutes() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/documents" element={<Documents />} />
           <Route path="/documents/:id" element={<DocumentDetail />} />
+          <Route path="/my-access" element={<MyAccess />} />
+          <Route path="/my-requests" element={<MyRequests />} />
           <Route
             path="/notifications"
             element={

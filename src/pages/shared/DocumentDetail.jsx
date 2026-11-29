@@ -40,6 +40,7 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import ExpiryBadge from '@/components/ui/ExpiryBadge'
 import Avatar from '@/components/ui/Avatar'
 import Skeleton from '@/components/ui/Skeleton'
+import { requestsApi } from '@/api/requests'
 import Modal from '@/components/ui/Modal'
 import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
 import GrantAccessModal from '@/components/access/GrantAccessModal'
@@ -63,8 +64,23 @@ export default function DocumentDetail() {
   const [showVersionModal, setShowVersionModal] = useState(false)
   const [showCrossDeptModal, setShowCrossDeptModal] = useState(false)
   const [showGrantModal, setShowGrantModal] = useState(false)
+  const [showDeleteRequestModal, setShowDeleteRequestModal] = useState(false)
+  const [deleteReason, setDeleteReason] = useState('')
   const [versionNotes, setVersionNotes] = useState('')
   const [crossDeptReason, setCrossDeptReason] = useState('')
+
+  // Deletion request mutation
+  const deleteRequestMutation = useMutation({
+    mutationFn: (reason) => requestsApi.requestDeletion(id, { reason }),
+    onSuccess: (res) => {
+      toast.success(res.message || 'Demande de suppression transmise à l\'administration !')
+      setShowDeleteRequestModal(false)
+      setDeleteReason('')
+    },
+    onError: (err) => {
+      toast.error(err?.message || 'Erreur lors de la demande de suppression.')
+    },
+  })
 
   // Fetch employees for grant modal
   const { data: usersRes } = useQuery({
@@ -196,25 +212,58 @@ export default function DocumentDetail() {
   if (isError || !document) {
     return (
       <div className="p-6 max-w-7xl mx-auto">
-        <Card className="p-12 text-center flex flex-col items-center justify-center border-danger-200 dark:border-danger-900 bg-danger-50/20">
-          <AlertTriangle className="h-12 w-12 text-danger-500 mb-3" />
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-            Impossible d'accéder au document
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-6 max-w-md">
-            {error?.message ||
-              "Ce document est introuvable ou vous n'avez pas les autorisations nécessaires."}
-          </p>
-          <div className="flex items-center gap-3">
-            <Button variant="outline" onClick={() => navigate('/documents')}>
-              <ArrowLeft className="h-4 w-4 mr-1.5" />
-              Retour aux documents
-            </Button>
-            <Button variant="primary" onClick={() => refetch()}>
-              <RefreshCw className="h-4 w-4 mr-1.5" />
-              Réessayer
-            </Button>
+        <Card className="p-8 sm:p-12 text-center flex flex-col items-center justify-center border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-soft-lg max-w-xl mx-auto">
+          <div className="h-16 w-16 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4 ring-8 ring-amber-50/50 dark:ring-amber-950/30">
+            <Lock className="h-8 w-8" />
           </div>
+
+          <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 mb-2">
+            Document Verrouillé
+          </span>
+
+          <h2 className="text-xl font-heading font-black text-slate-900 dark:text-white">
+            Accès restreint au document
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 mb-6 leading-relaxed">
+            Vous ne possédez pas d'autorisation active pour consulter ce document. Veuillez formuler une demande d'accès motivée à l'administrateur.
+          </p>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!crossDeptReason.trim()) {
+                toast.error('Veuillez renseigner un motif pour la demande.')
+                return
+              }
+              crossDeptMutation.mutate(crossDeptReason.trim())
+            }}
+            className="w-full space-y-3 text-left"
+          >
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Motif professionnel *
+              </label>
+              <textarea
+                rows={3}
+                value={crossDeptReason}
+                onChange={(e) => setCrossDeptReason(e.target.value)}
+                placeholder="Précisez votre mission ou besoin professionnel..."
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-primary-500/20 text-slate-900 dark:text-white resize-none"
+                required
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <Button variant="outline" size="sm" type="button" onClick={() => navigate('/documents')}>
+                <ArrowLeft className="h-4 w-4 mr-1.5" />
+                Retour
+              </Button>
+              <Button variant="primary" size="sm" type="submit" loading={crossDeptMutation.isPending}>
+                <KeyRound className="h-4 w-4 mr-1.5" />
+                Demander l'accès
+              </Button>
+            </div>
+          </form>
         </Card>
       </div>
     )
@@ -313,20 +362,30 @@ export default function DocumentDetail() {
             </Button>
           )}
 
-          {/* Delete button */}
-          {canDelete && (
+          {/* Delete button: direct deletion for admins, request deletion for employees */}
+          {canDelete ? (
             <Button
               variant="ghost"
               size="sm"
               onClick={() =>
-                toast.info('Demande de suppression envoyée aux administrateurs.')
+                toast.info('Suppression immédiate du document (simulation).')
               }
               className="text-danger-600 dark:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-950/40"
             >
               <Trash2 className="h-4 w-4 mr-1.5" />
               Supprimer
             </Button>
-          )}
+          ) : user?.role === 'employe' ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowDeleteRequestModal(true)}
+              className="text-danger-600 dark:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-950/40 text-xs"
+            >
+              <Trash2 className="h-4 w-4 mr-1.5" />
+              Demander la suppression
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -796,6 +855,59 @@ export default function DocumentDetail() {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* ── Deletion Request Modal for Employee ── */}
+      <Modal
+        isOpen={showDeleteRequestModal}
+        onClose={() => setShowDeleteRequestModal(false)}
+        title="Demander la suppression du document"
+        description="Les employés ne peuvent pas supprimer directement les documents. Votre demande sera examinée par l'administrateur de votre département."
+        size="sm"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!deleteReason.trim()) {
+              toast.error('Le motif de suppression est obligatoire.')
+              return
+            }
+            deleteRequestMutation.mutate(deleteReason.trim())
+          }}
+          className="space-y-4 pt-2"
+        >
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              Motif de suppression obligatoire *
+            </label>
+            <textarea
+              rows={3}
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              placeholder="Expliquez la raison de la demande de suppression (document obsolète, doublon...)"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-primary-500/20 text-slate-900 dark:text-white resize-none"
+              required
+            />
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowDeleteRequestModal(false)}
+            >
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              variant="danger"
+              loading={deleteRequestMutation.isPending}
+            >
+              <Trash2 className="h-4 w-4 mr-1.5" />
+              Transmettre la demande
+            </Button>
+          </div>
+        </form>
       </Modal>
 
       {/* ── Grant Access Modal from Accès tab ── */}
