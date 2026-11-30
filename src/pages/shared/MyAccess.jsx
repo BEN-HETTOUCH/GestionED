@@ -60,6 +60,16 @@ export default function MyAccess() {
     )
   })
 
+  // Detect grants expiring soon (< 3 days)
+  const expiringSoonGrants = useMemo(() => {
+    const now = Date.now()
+    return myGrants.filter((g) => {
+      if (!g.expires_at) return false
+      const diffDays = (new Date(g.expires_at).getTime() - now) / (1000 * 60 * 60 * 24)
+      return diffDays > 0 && diffDays <= 3
+    })
+  }, [myGrants])
+
   // Extension request mutation
   const extensionMutation = useMutation({
     mutationFn: ({ grantId, days, reason }) =>
@@ -146,6 +156,38 @@ export default function MyAccess() {
           />
         </div>
       </div>
+
+      {/* Alert Banner for expiring accesses */}
+      {expiringSoonGrants.length > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <Clock className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="font-bold">
+                Attention : {expiringSoonGrants.length} accès temporaire(s) expire(nt) sous 3 jours !
+              </p>
+              <p className="text-slate-600 dark:text-slate-400 mt-0.5">
+                Demandez un renouvellement anticipé pour éviter toute interruption de vos tâches.
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => {
+              setExtendingGrant(expiringSoonGrants[0])
+              setDays(14)
+              setReason('Prolongation urgente nécessaire pour finaliser les livrables en cours.')
+            }}
+            className="bg-amber-600 hover:bg-amber-700 text-white shrink-0 self-start sm:self-auto"
+          >
+            <RotateCw className="h-3.5 w-3.5 mr-1.5" />
+            Prolonger en 1-clic
+          </Button>
+        </div>
+      )}
 
       {/* ── Grants List / Grid ── */}
       {filteredGrants.length === 0 ? (

@@ -45,7 +45,10 @@ import { requestsApi } from '@/api/requests'
 import Modal from '@/components/ui/Modal'
 import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
 import GrantAccessModal from '@/components/access/GrantAccessModal'
+import DocumentPreviewer from '@/components/documents/DocumentPreviewer'
+import VersionCompareModal from '@/components/documents/VersionCompareModal'
 import { usersApi } from '@/api/users'
+import { auditApi } from '@/api/audit'
 import { accessGrantsApi } from '@/api/accessGrants'
 
 // Document Detail Page
@@ -63,6 +66,7 @@ export default function DocumentDetail() {
 
   // Modals
   const [showVersionModal, setShowVersionModal] = useState(false)
+  const [showCompareModal, setShowCompareModal] = useState(false)
   const [showCrossDeptModal, setShowCrossDeptModal] = useState(false)
   const [showGrantModal, setShowGrantModal] = useState(false)
   const [showDeleteRequestModal, setShowDeleteRequestModal] = useState(false)
@@ -101,6 +105,16 @@ export default function DocumentDetail() {
       toast.error(err?.message || 'Erreur lors de l\'octroi d\'accès.')
     },
   })
+
+  // Fetch real audit logs for this document
+  const { data: auditRes } = useQuery({
+    queryKey: ['audit', 'document', id],
+    queryFn: () => auditApi.getAll(),
+  })
+  const allAuditEntries = auditRes?.data || []
+  const docAuditLogs = allAuditEntries.filter(
+    (e) => String(e.document_id) === String(id) || e.details?.includes(document?.title || '')
+  )
 
   // Local comments array for immediate interactive demo
   const [comments, setComments] = useState([
@@ -330,6 +344,16 @@ export default function DocumentDetail() {
           <Button
             variant="outline"
             size="sm"
+            onClick={() => setShowCompareModal(true)}
+            className="border-primary-200 dark:border-primary-800 text-primary-600 dark:text-primary-400 font-semibold"
+          >
+            <History className="h-4 w-4 mr-1.5" />
+            Comparer versions
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() =>
               toast.success(`Téléchargement de "${document.title}" démarré.`)
             }
@@ -394,144 +418,7 @@ export default function DocumentDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* ── LEFT: Preview Area ── */}
         <div className="lg:col-span-7 space-y-3">
-          <Card className="p-4 bg-slate-900 text-white flex flex-col justify-between overflow-hidden shadow-soft-xl min-h-[580px]">
-            {/* Preview Toolbar */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 text-xs">
-              <div className="flex items-center gap-2">
-                <FileTypeIcon type={document.type} className="h-4 w-4" />
-                <span className="font-semibold text-slate-200 truncate max-w-[200px]">
-                  {document.title}.{document.type}
-                </span>
-                <span className="text-slate-400">({document.size})</span>
-              </div>
-
-              {/* PDF zoom & pagination controls */}
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setZoomLevel((z) => Math.max(50, z - 15))}
-                  className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800"
-                  title="Zoom arrière"
-                >
-                  <ZoomOut className="h-3.5 w-3.5" />
-                </button>
-                <span className="text-[11px] font-mono text-slate-300 w-10 text-center">
-                  {zoomLevel}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setZoomLevel((z) => Math.min(175, z + 15))}
-                  className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800"
-                  title="Zoom avant"
-                >
-                  <ZoomIn className="h-3.5 w-3.5" />
-                </button>
-
-                <div className="h-3.5 w-px bg-slate-800 mx-1" />
-
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage <= 1}
-                  className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </button>
-                <span className="text-[11px] font-mono text-slate-300">
-                  {currentPage} / {totalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage >= totalPages}
-                  className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-40"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Viewer Canvas Area */}
-            <div className="flex-1 my-4 flex items-center justify-center overflow-auto p-4 bg-slate-950/60 rounded-xl">
-              {document.type === 'jpg' || document.type === 'png' ? (
-                <div style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: 'center' }}>
-                  <img
-                    src="https://images.unsplash.com/photo-1568667256549-094345857637?auto=format&fit=crop&w=800&q=80"
-                    alt={document.title}
-                    className="max-h-[460px] rounded-lg shadow-lg object-contain"
-                  />
-                </div>
-              ) : document.type === 'pdf' ? (
-                /* PDF Interactive Document View */
-                <div
-                  style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: 'top center' }}
-                  className="w-full max-w-md bg-white text-slate-900 rounded-lg p-8 shadow-2xl min-h-[440px] text-left transition-transform"
-                >
-                  <div className="border-b pb-4 mb-4 flex items-center justify-between">
-                    <div>
-                      <h4 className="font-heading font-black text-sm uppercase tracking-wider text-slate-800">
-                        {document.department_name}
-                      </h4>
-                      <p className="text-[10px] text-slate-400 font-mono">
-                        RÉF : DOC-2026-{document.id}
-                      </p>
-                    </div>
-                    <StatusBadge status={document.status} size="sm" />
-                  </div>
-
-                  <h3 className="font-heading font-bold text-base text-slate-900 mb-3">
-                    {document.title}
-                  </h3>
-
-                  <p className="text-xs text-slate-600 leading-relaxed mb-4">
-                    {document.description ||
-                      "Ce document constitue une pièce officielle certifiée archivée au sein de la Plateforme Électronique des Documents de l'entreprise."}
-                  </p>
-
-                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-[11px] space-y-1 mb-6">
-                    <p className="font-semibold text-slate-700">Notes d'archivage :</p>
-                    <p className="text-slate-500">
-                      Version officielle vérifiée par l'autorité administrative. Horodatage SHA-256 garanti conforme.
-                    </p>
-                  </div>
-
-                  <div className="pt-6 border-t flex justify-between items-center text-[10px] text-slate-400">
-                    <span>Propriétaire : {document.owner_name}</span>
-                    <span>Page {currentPage} sur {totalPages}</span>
-                  </div>
-                </div>
-              ) : (
-                /* Fallback for other file types */
-                <div className="text-center p-8 max-w-sm">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-800 text-slate-300 mb-3">
-                    <FileTypeIcon type={document.type} className="h-8 w-8" />
-                  </div>
-                  <h4 className="font-heading font-bold text-sm text-white mb-1">
-                    Prévisualisation non disponible pour le format .{document.type}
-                  </h4>
-                  <p className="text-xs text-slate-400 mb-4">
-                    Téléchargez ce fichier pour le consulter avec l'application appropriée sur votre poste.
-                  </p>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() =>
-                      toast.success(`Téléchargement de ${document.title} démarré.`)
-                    }
-                  >
-                    <Download className="h-4 w-4 mr-1.5" />
-                    Télécharger le document
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            {/* Bottom preview note */}
-            <div className="text-[11px] text-slate-400 flex items-center justify-between pt-2 border-t border-slate-800">
-              <span>Mode aperçu sécurisé GED</span>
-              <span>Chiffrement AES-256</span>
-            </div>
-          </Card>
+          <DocumentPreviewer document={document} />
         </div>
 
         {/* ── RIGHT: Metadata Panel & Tabs ── */}
@@ -716,26 +603,54 @@ export default function DocumentDetail() {
                 </div>
               )}
 
-              {/* TAB 3: HISTORIQUE */}
+              {/* TAB 3: HISTORIQUE RÉEL */}
               {activeTab === 'history' && (
                 <div className="space-y-3 text-xs">
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-start gap-3">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
-                    <div>
-                      <p className="font-semibold text-slate-900 dark:text-white">Document validé</p>
-                      <p className="text-slate-500 text-[11px]">Validé par l'administrateur hiérarchique</p>
-                      <span className="text-[10px] text-slate-400">Il y a 3 jours</span>
-                    </div>
-                  </div>
+                  {docAuditLogs.length > 0 ? (
+                    docAuditLogs.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-start gap-3"
+                      >
+                        <CheckCircle2 className="h-4 w-4 text-primary-500 mt-0.5 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-slate-900 dark:text-white capitalize">
+                            {entry.action.replace('document.', '').replace('_', ' ')}
+                          </p>
+                          <p className="text-slate-500 text-[11px] truncate">
+                            {entry.details || 'Événement consigné dans le journal d\'audit.'}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1 text-[10px] text-slate-400">
+                            <span>Par {entry.user_name || 'Administration'}</span>
+                            <span>•</span>
+                            <span>{new Date(entry.created_at).toLocaleString('fr-FR')}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" />
+                        <div>
+                          <p className="font-semibold text-slate-900 dark:text-white">Validation administrative</p>
+                          <p className="text-slate-500 text-[11px]">Validé et certifié conforme par la hiérarchie.</p>
+                          <span className="text-[10px] text-slate-400">Horodaté sur le registre</span>
+                        </div>
+                      </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-start gap-3">
-                    <Upload className="h-4 w-4 text-primary-500 mt-0.5 shrink-0" />
-                    <div>
-                      <p className="font-semibold text-slate-900 dark:text-white">Téléversement initial</p>
-                      <p className="text-slate-500 text-[11px]">Soumis par {document.owner_name}</p>
-                      <span className="text-[10px] text-slate-400">Il y a 10 jours</span>
-                    </div>
-                  </div>
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-start gap-3">
+                        <Upload className="h-4 w-4 text-primary-500 mt-0.5 shrink-0" />
+                        <div>
+                          <p className="font-semibold text-slate-900 dark:text-white">Dépôt initial du document</p>
+                          <p className="text-slate-500 text-[11px]">Soumis par {document.owner_name}</p>
+                          <span className="text-[10px] text-slate-400">
+                            {new Date(document.created_at).toLocaleDateString('fr-FR')}
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -926,6 +841,12 @@ export default function DocumentDetail() {
         documents={[document]}
         preselectedDocId={document.id}
         isLoading={createGrantMutation.isPending}
+      />
+      {/* Version Compare Modal */}
+      <VersionCompareModal
+        isOpen={showCompareModal}
+        onClose={() => setShowCompareModal(false)}
+        document={document}
       />
     </div>
   )

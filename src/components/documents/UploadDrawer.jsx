@@ -157,7 +157,8 @@ export default function UploadDrawer({
         ? data.tags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean)
         : []
 
-      const res = await documentsApi.create({
+      // Attach real file instance if available for backend FormData/Multipart compatibility
+      const filePayload = {
         title: data.title,
         folder_id: parseInt(data.folder_id, 10),
         type: data.type,
@@ -165,7 +166,11 @@ export default function UploadDrawer({
         tags: tagArray,
         description: data.description || '',
         size_ko: Math.round((files[0]?.size || 350000) / 1024),
-      })
+        file: files[0] || null,
+        file_name: files[0]?.name || `${data.title}.${data.type}`,
+      }
+
+      const res = await documentsApi.create(filePayload)
 
       setIsSuccess(true)
       toast.success(res.message || 'Document téléversé avec succès !')

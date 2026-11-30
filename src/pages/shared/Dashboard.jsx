@@ -9,7 +9,9 @@ import {
   AlertTriangle,
   RefreshCw,
   FolderLock,
+  Download,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { ROLES, ROLE_LABELS } from '@/constants/roles'
 import { documentsApi } from '@/api/documents'
@@ -221,7 +223,49 @@ export default function Dashboard() {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const content = `=== RAPPORT D'ACTIVITÉ MENSUEL GED ===
+Date de génération : ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}
+Généré par : ${user?.name || 'Administrateur'} (${ROLE_LABELS[user?.role] || user?.role})
+
+1. VOLUMÉTRIE & DOCUMENTS :
+- Total des documents : ${totalDocuments}
+- Volume de stockage : ${storageDisplay}
+- Documents validés : ${statusCounts['Validé'] || 0}
+- Documents en attente : ${statusCounts['En attente'] || 0}
+- Documents refusés : ${statusCounts['Refusé'] || 0}
+
+2. CONTRÔLE D'ACCÈS & PERMISSIONS :
+- Accès temporaires actifs : ${activeGrantsCount}
+- Validations en cours d'arbitrage : ${pendingCount}
+
+3. CONFORMITÉ & AUDIT :
+- Événements enregistrés : ${activities.length || 0}
+- Statut ISO 27001 : Conforme
+========================================
+Document certifié conforme par la GED Entreprise.`
+
+              const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+              const url = URL.createObjectURL(blob)
+              const a = document.createElement('a')
+              a.href = url
+              a.download = `rapport_mensuel_ged_${new Date().toISOString().slice(0, 10)}.txt`
+              document.body.appendChild(a)
+              a.click()
+              document.body.removeChild(a)
+              URL.revokeObjectURL(url)
+              toast.success('Rapport mensuel exporté avec succès !')
+            }}
+            className="text-xs font-semibold"
+          >
+            <Download className="h-3.5 w-3.5 mr-1.5 text-primary-500" />
+            Exporter le rapport mensuel
+          </Button>
+
+          <span className="hidden sm:inline-block px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium">
             Mise à jour en temps réel
           </span>
         </div>

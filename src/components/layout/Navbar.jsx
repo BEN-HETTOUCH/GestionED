@@ -7,12 +7,14 @@ import {
   User as UserIcon,
   ChevronDown,
   Menu,
+  HelpCircle,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { ROLES } from '@/constants/roles'
 import Avatar from '@/components/ui/Avatar'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 import NotificationBell from './NotificationBell'
+import OnboardingTour from '@/components/ui/OnboardingTour'
 
 export default function Navbar({
   title = 'Tableau de bord',
@@ -22,6 +24,7 @@ export default function Navbar({
 }) {
   const { user, logout } = useAuth()
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
   const menuRef = useRef(null)
   const navigate = useNavigate()
 
@@ -41,6 +44,7 @@ export default function Navbar({
   }
 
   return (
+    <>
     <header className="sticky top-0 z-30 h-16 w-full border-b border-[#e8ecf4] dark:border-[#141b2f] bg-white/90 dark:bg-[#090d18]/90 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-4">
       {/* Left: Hamburger (mobile) + Breadcrumbs / Title */}
       <div className="flex items-center gap-3 min-w-0">
@@ -90,6 +94,17 @@ export default function Navbar({
 
       {/* Right Actions: ThemeToggle, Notifications, User Menu */}
       <div className="flex items-center gap-2 sm:gap-3">
+        {/* Help & Guide Tour Trigger */}
+        <button
+          type="button"
+          onClick={() => setTourOpen(true)}
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/40 dark:text-slate-400 dark:hover:text-primary-400 transition-colors"
+          title="Visite guidée de l'interface"
+          aria-label="Aide et visite guidée"
+        >
+          <HelpCircle className="h-4 w-4" />
+        </button>
+
         <ThemeToggle />
         <NotificationBell />
 
@@ -155,5 +170,7 @@ export default function Navbar({
         </div>
       </div>
     </header>
+    <OnboardingTour isOpen={tourOpen} onOpenChange={setTourOpen} />
+    </>
   )
 }

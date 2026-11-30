@@ -98,10 +98,13 @@ const TOURS_BY_ROLE = {
   ],
 }
 
-export default function OnboardingTour() {
+export default function OnboardingTour({ isOpen, onOpenChange }) {
   const { user } = useAuth()
   const [currentStep, setCurrentStep] = useState(0)
-  const [isVisible, setIsVisible] = useState(false)
+  const [internalVisible, setInternalVisible] = useState(false)
+
+  const isVisible = isOpen !== undefined ? isOpen : internalVisible
+  const setIsVisible = onOpenChange || setInternalVisible
 
   const role = user?.role || ROLES.EMPLOYE
   const steps = TOURS_BY_ROLE[role] || TOURS_BY_ROLE[ROLES.EMPLOYE]
