@@ -5,7 +5,7 @@
 import { HttpResponse } from 'msw'
 import { store } from './db'
 
-export const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
+export const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'
 
 /** Artificial network delay 300–600 ms */
 export const sleep = () =>
@@ -67,7 +67,12 @@ export function visibleDocs(user) {
   const grantedIds = store.accessGrants
     .filter((g) => g.user_id === user.id && (!g.expires_at || new Date(g.expires_at).getTime() > now))
     .map((g) => g.document_id)
-  return docs.filter((d) => d.owner_id === user.id || grantedIds.includes(d.id))
+  const grantedDepartments = store.departmentAccessGrants
+    .filter((g) => g.user_id === user.id && new Date(g.expires_at).getTime() > now)
+    .map((g) => g.department_id)
+  return docs.filter((d) =>
+    d.owner_id === user.id || grantedIds.includes(d.id) || grantedDepartments.includes(d.department_id)
+  )
 }
 
 /** Enrich document with owner, folder names */
@@ -90,11 +95,13 @@ export function enrichDoc(doc) {
 
 /** Add an audit log entry */
 export function audit(userId, action, documentId, details, extra = {}) {
+  const document = store.documents.find((item) => item.id === documentId)
   store.auditLog.push({
     id: store.ids.auditLog++,
     user_id: userId,
     action,
     document_id: documentId ?? null,
+    document_title: document?.title ?? null,
     details,
     ip_address: extra.ip_address || '192.168.1.' + Math.floor(10 + Math.random() * 80),
     user_agent: extra.user_agent || navigator.userAgent || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',

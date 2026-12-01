@@ -1,24 +1,16 @@
-import { useState, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftRight,
   Plus,
   Search,
-  Building2,
-  FileText,
-  Clock,
-  CheckCircle2,
-  XCircle,
   AlertTriangle,
   RefreshCw,
   Send,
-  Calendar,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { crossDeptApi } from '@/api/crossDept'
 import { departmentsApi } from '@/api/departments'
-import { documentsApi } from '@/api/documents'
 import { useAuth } from '@/hooks/useAuth'
 
 import Card from '@/components/ui/Card'
@@ -27,7 +19,6 @@ import StatusBadge from '@/components/ui/StatusBadge'
 import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
 import Modal from '@/components/ui/Modal'
-import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
 
 export default function CrossDept() {
   const { user } = useAuth()
@@ -36,7 +27,6 @@ export default function CrossDept() {
   // State
   const [showRequestModal, setShowRequestModal] = useState(false)
   const [targetDeptId, setTargetDeptId] = useState('')
-  const [selectedDocId, setSelectedDocId] = useState('')
   const [permission, setPermission] = useState('view')
   const [durationDays, setDurationDays] = useState(14)
   const [reason, setReason] = useState('')
@@ -65,24 +55,12 @@ export default function CrossDept() {
     (d) => d.id !== user?.department_id
   )
 
-  // 3. Fetch documents of other departments (using store/all docs via query)
-  const { data: docsRes } = useQuery({
-    queryKey: ['documents', 'all'],
-    queryFn: () => documentsApi.getAll({ per_page: 100 }),
-  })
-  const allDocs = docsRes?.data?.items || []
-  const availableTargetDocs = useMemo(() => {
-    if (!targetDeptId) return []
-    return allDocs.filter((d) => d.department_id === parseInt(targetDeptId, 10))
-  }, [allDocs, targetDeptId])
-
   // Mutation: Create cross dept request
   const createRequestMutation = useMutation({
     mutationFn: (data) => crossDeptApi.create(data),
     onSuccess: (res) => {
       toast.success(res.message || 'Demande transmise au Super Administrateur !')
       setShowRequestModal(false)
-      setSelectedDocId('')
       setReason('')
       queryClient.invalidateQueries({ queryKey: ['cross-dept-requests'] })
     },
@@ -93,13 +71,15 @@ export default function CrossDept() {
 
   const handleSubmitRequest = (e) => {
     e.preventDefault()
-    if (!selectedDocId || !reason.trim()) {
-      toast.error('Veuillez sélectionner un document et indiquer le motif.')
+    if (!targetDeptId || !reason.trim()) {
+      toast.error('Veuillez sélectionner un département et indiquer le motif.')
       return
     }
     createRequestMutation.mutate({
-      document_id: parseInt(selectedDocId, 10),
+      scope: 'department',
+      target_department_id: parseInt(targetDeptId, 10),
       permission,
+      duration_days: durationDays,
       reason: reason.trim(),
     })
   }
@@ -209,7 +189,7 @@ export default function CrossDept() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-500 uppercase tracking-wider font-semibold">
                 <tr>
-                  <th className="px-4 py-3">Document ciblé</th>
+                  <th className="px-4 py-3">Périmètre demandé</th>
                   <th className="px-4 py-3">Département cible</th>
                   <th className="px-4 py-3">Demandeur</th>
                   <th className="px-4 py-3">Droit souhaité</th>
@@ -221,7 +201,7 @@ export default function CrossDept() {
                 {filteredRequests.map((req) => (
                   <tr key={req.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-                      {req.document_title || `Document #${req.document_id}`}
+                      {req.scope === 'department' ? 'Tous les documents du département' : req.document_title || `Document #${req.document_id}`}
                     </td>
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
                       <span className="font-medium text-slate-800 dark:text-slate-200">
@@ -266,10 +246,7 @@ export default function CrossDept() {
             </label>
             <select
               value={targetDeptId}
-              onChange={(e) => {
-                setTargetDeptId(e.target.value)
-                setSelectedDocId('')
-              }}
+              onChange={(e) => setTargetDeptId(e.target.value)}
               className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/20"
               required
             >
@@ -282,26 +259,9 @@ export default function CrossDept() {
             </select>
           </div>
 
-          {/* Target Document */}
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              Document recherché *
-            </label>
-            <select
-              value={selectedDocId}
-              onChange={(e) => setSelectedDocId(e.target.value)}
-              disabled={!targetDeptId}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 disabled:opacity-50"
-              required
-            >
-              <option value="">Sélectionner un document...</option>
-              {availableTargetDocs.map((doc) => (
-                <option key={doc.id} value={String(doc.id)}>
-                  {doc.title} ({doc.size})
-                </option>
-              ))}
-            </select>
-          </div>
+          <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+            Les titres des documents restent masqués avant approbation. Si la demande est acceptée, l'accès temporaire couvrira les documents du département sélectionné.
+          </p>
 
           {/* Permission & Duration */}
           <div className="grid grid-cols-2 gap-3">

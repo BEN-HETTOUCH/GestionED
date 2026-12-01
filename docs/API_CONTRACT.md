@@ -423,18 +423,20 @@ Révocation immédiate d'un accès.
 ## 6. Demandes Inter-Département
 
 ### `POST /api/v1/cross-dept-requests`
-Création d'une demande par un `admin_dept`.
+Création d'une demande par un utilisateur rattaché à un département. Une demande `department` ne révèle aucun document avant son approbation; une approbation accorde un accès temporaire au département cible.
 
 #### Requête
 ```json
 {
+  "scope": "department",
   "target_department_id": 2,
-  "document_id": 85,
   "permission": "view",
   "duration_days": 14,
-  "reason": "Audit financier croisé trimestriel."
+  "reason": "Consultation nécessaire pour un rapport commun."
 }
 ```
+
+Pour une demande ciblant un document connu, omettre `scope` et fournir `document_id`; le document doit appartenir au département cible.
 
 ---
 

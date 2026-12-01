@@ -1,0 +1,497 @@
+import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  motion,
+  useSpring,
+  useTransform,
+  useReducedMotion,
+} from "framer-motion";
+import {
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  Sun,
+  Moon,
+  User,
+  Loader2,
+} from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+
+/* ---------- Textes (modifiables ici) ---------- */
+const TEXT = {
+  badge: "Entreprise v2.0",
+  headline: "L'archivage documentaire précis et souverain.",
+  subtitle:
+    "Archivez, classez et partagez vos documents avec des accès maîtrisés par département.",
+  footerLeft: "Plateforme GED conforme ISO 27001",
+  footerRight: "© 2026 GED Inc.",
+  stamp: ["APPROUVÉ", "· ISO 27001"],
+  chipLeft: "Version 2.4 • Officielle",
+  chipRight: "Accès chiffré par département",
+};
+
+const DEMOS = [
+  { id: "super", name: "Super Admin", email: "superadmin@ged.fr" },
+  { id: "rh", name: "Admin RH", email: "admin.rh@ged.fr" },
+  { id: "emp", name: "Employé", email: "pierre.martin@ged.fr" },
+];
+
+const schema = z.object({
+  email: z.string().min(1, "Adresse e-mail requise").email("Adresse e-mail invalide"),
+  password: z.string().min(1, "Mot de passe requis"),
+  remember: z.boolean().optional(),
+});
+
+const SHEET_LINES = [55, 70, 45, 0, 100, 96, 100, 92, 100, 68, 0, 40, 32];
+
+/* ---------- Switch theme ---------- */
+function ThemeSwitch({ className = "" }) {
+  const reduce = useReducedMotion();
+  const [dark, setDark] = useState(() =>
+    typeof document !== "undefined" && document.documentElement.classList.contains("dark")
+  );
+
+  const toggle = async (e) => {
+    const next = !document.documentElement.classList.contains("dark");
+    const apply = () => {
+      document.documentElement.classList.toggle("dark", next);
+      try { localStorage.setItem("theme", next ? "dark" : "light"); } catch { }
+      setDark(next);
+    };
+    if (!document.startViewTransition || reduce) return apply();
+
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const t = document.startViewTransition(apply);
+    await t.ready;
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+      { duration: 650, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
+    );
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={dark ? "Passer au mode clair" : "Passer au mode sombre"}
+      aria-pressed={dark}
+      className={`relative flex h-9 w-[72px] items-center rounded-full border border-[var(--lg-card-border)] bg-[var(--lg-badge)] px-1 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--lg-focus)] ${className}`}
+    >
+      <Sun size={14} className="absolute left-[11px] text-[var(--lg-muted)]" />
+      <Moon size={14} className="absolute right-[11px] text-[var(--lg-muted)]" />
+      <motion.span
+        layout
+        transition={{ type: "spring", stiffness: 500, damping: 32 }}
+        className="relative z-10 flex h-7 w-7 items-center justify-center rounded-full bg-[var(--lg-card)] text-[var(--lg-ink)] shadow-md"
+        style={{ marginLeft: dark ? "auto" : 0 }}
+      >
+        {dark ? <Moon size={14} /> : <Sun size={14} />}
+      </motion.span>
+    </button>
+  );
+}
+
+/* ---------- Parallax layer ---------- */
+function Layer({ mx, my, depth = 10, className = "", children }) {
+  const x = useTransform(mx, (v) => v * depth);
+  const y = useTransform(my, (v) => v * depth);
+  return (
+    <motion.div style={{ x, y }} className={className}>
+      {children}
+    </motion.div>
+  );
+}
+
+function Chip({ children, className = "", delay = 0 }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={reduce ? { opacity: 1, y: 0 } : { opacity: 1, y: [0, -7, 0] }}
+      transition={
+        reduce
+          ? { duration: 0.4, delay }
+          : { opacity: { delay, duration: 0.5 }, y: { delay, duration: 5.5, repeat: Infinity, ease: "easeInOut" } }
+      }
+      className={`absolute whitespace-nowrap rounded-lg border border-black/5 bg-[var(--lg-chip-bg)] px-4 py-2.5 text-[15px] font-medium text-[var(--lg-chip-text)] shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] ${className}`}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/* ---------- Panneau gauche ---------- */
+function HeroPanel() {
+  const reduce = useReducedMotion();
+  const mx = useSpring(0, { stiffness: 60, damping: 16 });
+  const my = useSpring(0, { stiffness: 60, damping: 16 });
+
+  const onMove = (e) => {
+    if (reduce) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set((e.clientX - r.left) / r.width - 0.5);
+    my.set((e.clientY - r.top) / r.height - 0.5);
+  };
+
+  return (
+    <aside
+      onMouseMove={onMove}
+      className="relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-11"
+      style={{ background: "linear-gradient(160deg, var(--lg-hero) 0%, var(--lg-hero-deep) 100%)" }}
+    >
+      <div className="lg-grid pointer-events-none absolute inset-0" />
+
+      {/* filtre encre pour le tampon */}
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <filter id="ink">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="n" />
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" />
+        </filter>
+      </svg>
+
+      {/* logo */}
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="relative z-10 flex items-center gap-4"
+      >
+        <svg viewBox="0 0 64 52" className="h-11 w-14" fill="currentColor" aria-hidden="true">
+          <path d="M3 7a4 4 0 0 1 4-4h15l6 6h26a4 4 0 0 1 4 4v5H3V7Z" opacity=".9" />
+          <path d="M1.2 21.5A2 2 0 0 1 3 19h57a2 2 0 0 1 1.9 2.6L55.5 45a4 4 0 0 1-3.8 2.8H8a4 4 0 0 1-4-4V23.5Z" />
+        </svg>
+        <span className="lg-sans text-[44px] font-extrabold leading-none tracking-tight">GED</span>
+        <span className="lg-sans rounded-full border border-white/55 px-4 py-1 text-[15px] text-white/90">
+          {TEXT.badge}
+        </span>
+      </motion.div>
+
+      {/* scene */}
+      <div className="relative z-10 flex flex-1 items-center justify-center">
+        <div className="relative h-[440px] w-[340px]">
+          {/* feuilles arrière */}
+          <Layer mx={mx} my={my} depth={-10} className="absolute left-[46px] top-[-4px]">
+            <motion.div
+              initial={{ opacity: 0, rotate: 12, y: 30 }}
+              animate={{ opacity: 1, rotate: 3, y: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="h-[410px] w-[290px] rounded-[3px] bg-[#e4ddc9] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.5)]"
+            />
+          </Layer>
+          <Layer mx={mx} my={my} depth={-5} className="absolute left-[26px] top-[4px]">
+            <motion.div
+              initial={{ opacity: 0, rotate: 8, y: 30 }}
+              animate={{ opacity: 1, rotate: 1.4, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.12, ease: "easeOut" }}
+              className="h-[410px] w-[290px] rounded-[3px] bg-[#ebe5d2] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.5)]"
+            />
+          </Layer>
+
+          {/* feuille avant */}
+          <Layer mx={mx} my={my} depth={8} className="absolute left-0 top-[12px]">
+            <motion.div
+              initial={{ opacity: 0, rotate: -6, y: 40 }}
+              animate={{ opacity: 1, rotate: -1.2, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.24, ease: "easeOut" }}
+              className="relative h-[410px] w-[290px] rounded-[3px] bg-[#f0ead9] p-7 shadow-[0_24px_50px_-14px_rgba(0,0,0,0.55)]"
+            >
+              <p className="lg-sans border-b border-[#8c897d]/70 pb-2 text-[12.5px] font-bold uppercase tracking-wide text-[#1b2a4a]">
+                Contrat cadre • Réf-2026-084
+              </p>
+              <div className="mt-5 space-y-[11px]">
+                {SHEET_LINES.map((w, i) =>
+                  w === 0 ? (
+                    <div key={i} className="h-3" />
+                  ) : (
+                    <motion.div
+                      key={i}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ delay: 0.7 + i * 0.07, duration: 0.55, ease: "easeOut" }}
+                      style={{ width: `${w}%`, originX: 0 }}
+                      className="h-px bg-[#8c897d]/75"
+                    />
+                  )
+                )}
+              </div>
+
+              {/* tampon */}
+              <motion.div
+                initial={{ opacity: 0, scale: 1.9, rotate: -24 }}
+                animate={
+                  reduce
+                    ? { opacity: 1, scale: 1, rotate: -14 }
+                    : {
+                      opacity: [0, 1, 1, 1, 0],
+                      scale: [1.9, 0.93, 1, 1, 1],
+                      rotate: [-24, -14, -14, -14, -14],
+                    }
+                }
+                transition={
+                  reduce
+                    ? { duration: 0.3 }
+                    : { duration: 7, times: [0, 0.06, 0.1, 0.9, 1], delay: 1.4, repeat: Infinity, ease: "easeOut" }
+                }
+                style={{ filter: "url(#ink)" }}
+                className="lg-sans absolute bottom-[58px] right-4 rounded-[3px] border-[2.5px] border-[#a8452e]/90 px-3 py-1.5 text-center text-[15px] font-extrabold uppercase leading-tight tracking-wide text-[#a8452e]/90 mix-blend-multiply"
+              >
+                <div>{TEXT.stamp[0]}</div>
+                <div>{TEXT.stamp[1]}</div>
+              </motion.div>
+            </motion.div>
+          </Layer>
+
+          {/* chips */}
+          <Layer mx={mx} my={my} depth={18} className="absolute inset-0">
+            <Chip className="-left-[150px] top-[150px]" delay={1}>{TEXT.chipLeft}</Chip>
+            <Chip className="left-[205px] bottom-[34px]" delay={1.2}>{TEXT.chipRight}</Chip>
+          </Layer>
+        </div>
+      </div>
+
+      {/* texte + footer */}
+      <div className="relative z-10">
+        <h2 className="lg-serif max-w-[620px] text-[40px] font-medium leading-[1.12] tracking-tight">
+          {TEXT.headline.split(" ").map((w, i) => (
+            <span key={i} className="mr-[0.26em] inline-block overflow-hidden pb-1 align-bottom">
+              <motion.span
+                className="inline-block"
+                initial={{ y: "110%" }}
+                animate={{ y: 0 }}
+                transition={{ delay: 0.35 + i * 0.07, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {w}
+              </motion.span>
+            </span>
+          ))}
+        </h2>
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1, duration: 0.6 }}
+          className="lg-sans mt-3 max-w-[560px] text-[16px] leading-relaxed text-white/75"
+        >
+          {TEXT.subtitle}
+        </motion.p>
+        <div className="lg-sans mt-9 flex items-center justify-between border-t border-white/15 pt-5 text-[13px] text-white/65">
+          <span>{TEXT.footerLeft}</span>
+          <span>{TEXT.footerRight}</span>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/* ---------- Page ---------- */
+const container = { hidden: {}, show: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } } };
+const item = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } } };
+
+export default function LoginPage() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const [showPwd, setShowPwd] = useState(false);
+  const [selected, setSelected] = useState("super");
+  const [serverError, setServerError] = useState("");
+  const [shakeKey, setShakeKey] = useState(0);
+  const timer = useRef(null);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { email: "superadmin@ged.fr", password: "password", remember: false },
+  });
+
+  const fillDemo = (d) => {
+    setSelected(d.id);
+    setServerError("");
+    clearInterval(timer.current);
+    let i = 0;
+    setValue("email", "");
+    setValue("password", "password");
+    timer.current = setInterval(() => {
+      i += 1;
+      setValue("email", d.email.slice(0, i), { shouldValidate: i === d.email.length });
+      if (i >= d.email.length) clearInterval(timer.current);
+    }, 24);
+  };
+
+  const onSubmit = async ({ email, password }) => {
+    setServerError("");
+    try {
+      await login(email, password);
+      navigate("/", { replace: true });
+    } catch (err) {
+      setServerError(err?.message || err?.response?.data?.message || "Identifiants incorrects. Veuillez réessayer.");
+      setShakeKey((k) => k + 1);
+    }
+  };
+
+  const field =
+    "lg-sans h-12 w-full rounded-xl border border-[var(--lg-field-border)] bg-[var(--lg-field)] pl-11 pr-11 text-[15px] text-[var(--lg-ink)] outline-none transition placeholder:text-[var(--lg-muted)] focus:border-[var(--lg-accent)] focus:ring-4 focus:ring-[var(--lg-focus)]";
+  const label =
+    "lg-sans mb-2 block text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--lg-ink)]";
+
+  return (
+    <div className="lg-sans grid min-h-screen bg-[var(--lg-page)] text-[var(--lg-ink)] transition-colors duration-300 lg:grid-cols-[56fr_44fr]">
+      <HeroPanel />
+
+      <section className="relative flex flex-col items-center justify-center px-5 py-14 sm:px-8">
+        <ThemeSwitch className="absolute right-6 top-6" />
+
+        {/* logo mobile */}
+        <div className="mb-6 flex items-center gap-3 lg:hidden">
+          <span className="lg-sans text-3xl font-extrabold tracking-tight">GED</span>
+          <span className="rounded-full border border-[var(--lg-card-border)] px-3 py-0.5 text-sm text-[var(--lg-muted)]">
+            {TEXT.badge}
+          </span>
+        </div>
+
+        <motion.div variants={container} initial="hidden" animate="show" className="w-full max-w-[485px]">
+          <motion.div
+            variants={item}
+            className="rounded-2xl border border-[var(--lg-card-border)] bg-[var(--lg-card)] px-8 py-8 shadow-[0_24px_50px_-24px_rgba(20,32,29,0.35)] sm:px-10"
+          >
+            <div className="flex justify-center">
+              <span className="lg-sans inline-flex items-center gap-2 rounded-full bg-[var(--lg-badge)] px-4 py-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--lg-ink)]">
+                <Lock size={13} /> Authentification sécurisée
+              </span>
+            </div>
+
+            <h1 className="lg-serif mt-4 text-center text-[34px] font-semibold leading-tight tracking-tight">
+              Bienvenue sur votre espace
+            </h1>
+            <p className="mt-2 text-center text-[15px] text-[var(--lg-muted)]">
+              Veuillez saisir vos identifiants pour accéder à vos documents.
+            </p>
+
+            <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-7 space-y-5">
+              <div>
+                <label htmlFor="lp-email" className={label}>Adresse email professionnelle</label>
+                <div className="relative">
+                  <Mail size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--lg-muted)]" />
+                  <input id="lp-email" type="email" autoComplete="username" className={field} {...register("email")} />
+                </div>
+                {errors.email && <p role="alert" className="mt-1.5 text-sm text-[var(--lg-danger)]">{errors.email.message}</p>}
+              </div>
+
+              <div>
+                <label htmlFor="lp-password" className={label}>Mot de passe</label>
+                <div className="relative">
+                  <Lock size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--lg-muted)]" />
+                  <input
+                    id="lp-password"
+                    type={showPwd ? "text" : "password"}
+                    autoComplete="current-password"
+                    className={field}
+                    {...register("password")}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPwd((s) => !s)}
+                    aria-label={showPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[var(--lg-muted)] transition hover:text-[var(--lg-ink)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--lg-focus)]"
+                  >
+                    {showPwd ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+                {errors.password && <p role="alert" className="mt-1.5 text-sm text-[var(--lg-danger)]">{errors.password.message}</p>}
+              </div>
+
+              <div className="flex items-center justify-between text-[14px]">
+                <label className="flex cursor-pointer items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    className="h-[18px] w-[18px] cursor-pointer rounded border-[var(--lg-field-border)] accent-[var(--lg-accent)]"
+                    {...register("remember")}
+                  />
+                  Se souvenir de moi
+                </label>
+                <button type="button" className="text-[var(--lg-ink)] underline-offset-4 transition hover:underline">
+                  Mot de passe oublié ?
+                </button>
+              </div>
+
+              {serverError && (
+                <motion.p
+                  key={shakeKey}
+                  role="alert"
+                  initial={{ x: 0 }}
+                  animate={{ x: [0, -8, 8, -5, 5, 0] }}
+                  transition={{ duration: 0.4 }}
+                  className="rounded-lg border border-[var(--lg-danger)]/30 bg-[var(--lg-danger)]/10 px-3 py-2 text-sm text-[var(--lg-danger)]"
+                >
+                  {serverError}
+                </motion.p>
+              )}
+
+              <motion.button
+                type="submit"
+                disabled={isSubmitting}
+                whileTap={{ scale: 0.98 }}
+                className="group lg-sans flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--lg-btn)] text-[15px] font-semibold text-[var(--lg-btn-text)] shadow-[0_10px_24px_-10px_var(--lg-btn)] transition hover:bg-[var(--lg-btn-hover)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--lg-focus)] disabled:opacity-70"
+              >
+                {isSubmitting ? (
+                  <><Loader2 size={18} className="animate-spin" /> Connexion…</>
+                ) : (
+                  <>Se connecter <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" /></>
+                )}
+              </motion.button>
+            </form>
+          </motion.div>
+
+          {/* comptes démo */}
+          <motion.div variants={item} className="mt-6">
+            <div className="flex items-center gap-4 text-[12px] font-medium uppercase tracking-[0.12em] text-[var(--lg-muted)]">
+              <span className="h-px flex-1 bg-[var(--lg-card-border)]" />
+              Comptes de démonstration (1 clic)
+              <span className="h-px flex-1 bg-[var(--lg-card-border)]" />
+            </div>
+
+            <div className="mt-4 grid grid-cols-3 gap-3">
+              {DEMOS.map((d) => {
+                const active = selected === d.id;
+                return (
+                  <motion.button
+                    key={d.id}
+                    type="button"
+                    onClick={() => fillDemo(d)}
+                    whileHover={{ y: -3 }}
+                    whileTap={{ scale: 0.97 }}
+                    aria-pressed={active}
+                    className={`relative rounded-xl border bg-[var(--lg-demo-bg)] p-3.5 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--lg-focus)] ${active ? "border-[var(--lg-accent)] ring-1 ring-[var(--lg-accent)]" : "border-[var(--lg-card-border)]"
+                      }`}
+                  >
+                    <span
+                      className={`absolute right-3 top-3 h-2.5 w-2.5 rounded-full ${active ? "bg-[var(--lg-accent)]" : "bg-[var(--lg-card-border)]"
+                        }`}
+                    />
+                    <span
+                      className={`flex h-6 w-6 items-center justify-center rounded-full ${active ? "text-[var(--lg-accent)]" : "text-[var(--lg-muted)]"
+                        }`}
+                    >
+                      <User size={16} />
+                    </span>
+                    <span className="mt-3 block text-[15px] font-semibold">{d.name}</span>
+                    <span className="mt-0.5 block truncate text-[12.5px] text-[var(--lg-muted)]">({d.email})</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </motion.div>
+        </motion.div>
+      </section>
+    </div>
+  );
+}

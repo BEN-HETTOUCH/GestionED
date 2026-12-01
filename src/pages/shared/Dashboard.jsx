@@ -9,9 +9,7 @@ import {
   AlertTriangle,
   RefreshCw,
   FolderLock,
-  Download,
 } from 'lucide-react'
-import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { ROLES, ROLE_LABELS } from '@/constants/roles'
 import { documentsApi } from '@/api/documents'
@@ -55,6 +53,35 @@ const itemVariants = {
   },
 }
 
+function getActivityBuckets(source) {
+  const now = new Date()
+  const start = new Date(now)
+  start.setDate(start.getDate() - 29)
+  start.setHours(0, 0, 0, 0)
+  const bucketSizeMs = 6 * 24 * 60 * 60 * 1000
+  const buckets = Array.from({ length: 5 }, (_, index) => {
+    const bucketStart = new Date(start.getTime() + index * bucketSizeMs)
+    const bucketEnd = new Date(Math.min(start.getTime() + (index + 1) * bucketSizeMs - 1, now.getTime()))
+    return {
+      date: `${bucketStart.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}–${bucketEnd.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })}`,
+      activites: 0,
+    }
+  })
+
+  source.forEach((item) => {
+    const createdAt = new Date(item.created_at).getTime()
+    if (!Number.isFinite(createdAt) || createdAt < start.getTime() || createdAt > now.getTime()) return
+    const index = Math.min(4, Math.floor((createdAt - start.getTime()) / bucketSizeMs))
+    buckets[index].activites += 1
+  })
+  return buckets
+}
+
+function getActiveGrantCount(grants) {
+  const now = Date.now()
+  return grants.filter((grant) => !grant.expires_at || new Date(grant.expires_at).getTime() > now).length
+}
+
 export default function Dashboard() {
   const { user } = useAuth()
   const isSuperAdmin = user?.role === ROLES.SUPER_ADMIN
@@ -70,6 +97,7 @@ export default function Dashboard() {
   } = useQuery({
     queryKey: ['documents', 'dashboard'],
     queryFn: () => documentsApi.getAll({ per_page: 100 }),
+    refetchInterval: 30000,
   })
 
   // 2. Fetch pending validations (for admins)
@@ -80,6 +108,7 @@ export default function Dashboard() {
     queryKey: ['validations', 'pending'],
     queryFn: () => validationsApi.getPending(),
     enabled: isAdmin,
+    refetchInterval: isAdmin ? 30000 : false,
   })
 
   // 3. Fetch active access grants
@@ -89,6 +118,7 @@ export default function Dashboard() {
   } = useQuery({
     queryKey: ['access-grants', 'dashboard'],
     queryFn: () => accessGrantsApi.getAll(),
+    refetchInterval: 30000,
   })
 
   // 4. Fetch departments (for super admin charts)
@@ -99,6 +129,7 @@ export default function Dashboard() {
     queryKey: ['departments', 'dashboard'],
     queryFn: () => departmentsApi.getAll(),
     enabled: isSuperAdmin,
+    refetchInterval: isSuperAdmin ? 30000 : false,
   })
 
   // 5. Fetch audit log entries
@@ -108,9 +139,12 @@ export default function Dashboard() {
   } = useQuery({
     queryKey: ['audit', 'dashboard'],
     queryFn: () => auditApi.getAll(),
+    enabled: isAdmin,
+    refetchInterval: isAdmin ? 30000 : false,
   })
 
-  const isLoading = loadingDocs || (isAdmin && loadingVal) || loadingGrants
+  const isLoading = loadingDocs || (isAdmin && loadingVal) || loadingGrants ||
+    (isSuperAdmin && loadingDepts) || (isAdmin && loadingAudit)
 
   if (errorDocs) {
     return (
@@ -150,13 +184,12 @@ export default function Dashboard() {
     : documents.filter((d) => d.status === 'pending' && d.owner_id === user?.id).length
 
   // Active grants (non-expired)
-  const now = Date.now()
-  const activeGrantsCount = grants.filter(
-    (g) => !g.expires_at || new Date(g.expires_at).getTime() > now
-  ).length
+  const activeGrantsCount = getActiveGrantCount(grants)
 
   // Total Storage approximation in Mo
   const totalStorageKo = documents.reduce((sum, d) => {
+    const storedBytes = Number(d.latest_version?.size)
+    if (Number.isFinite(storedBytes) && storedBytes > 0) return sum + storedBytes / 1024
     const raw = d.size || '0 Ko'
     if (raw.includes('Mo')) return sum + parseFloat(raw) * 1000
     return sum + parseFloat(raw)
@@ -177,17 +210,11 @@ export default function Dashboard() {
     'Archivé': documents.filter((d) => d.status === 'archived').length,
   }
   const donutData = Object.entries(statusCounts)
-    .filter(([_, val]) => val > 0)
+    .filter((entry) => entry[1] > 0)
     .map(([name, value]) => ({ name, value }))
 
   // Chart data: 30 days activity grouped by week/day
-  const activityData = [
-    { date: 'Sem 1', activites: 4 },
-    { date: 'Sem 2', activites: 9 },
-    { date: 'Sem 3', activites: 15 },
-    { date: 'Sem 4', activites: 22 },
-    { date: 'Cette sem.', activites: activities.length || 18 },
-  ]
+  const activityData = getActivityBuckets(isAdmin ? activities : documents)
 
   // Chart data: Documents by department (super admin only)
   const barData = departments.map((dept) => ({
@@ -223,50 +250,8 @@ export default function Dashboard() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const content = `=== RAPPORT D'ACTIVITÉ MENSUEL GED ===
-Date de génération : ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}
-Généré par : ${user?.name || 'Administrateur'} (${ROLE_LABELS[user?.role] || user?.role})
-
-1. VOLUMÉTRIE & DOCUMENTS :
-- Total des documents : ${totalDocuments}
-- Volume de stockage : ${storageDisplay}
-- Documents validés : ${statusCounts['Validé'] || 0}
-- Documents en attente : ${statusCounts['En attente'] || 0}
-- Documents refusés : ${statusCounts['Refusé'] || 0}
-
-2. CONTRÔLE D'ACCÈS & PERMISSIONS :
-- Accès temporaires actifs : ${activeGrantsCount}
-- Validations en cours d'arbitrage : ${pendingCount}
-
-3. CONFORMITÉ & AUDIT :
-- Événements enregistrés : ${activities.length || 0}
-- Statut ISO 27001 : Conforme
-========================================
-Document certifié conforme par la GED Entreprise.`
-
-              const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-              const url = URL.createObjectURL(blob)
-              const a = document.createElement('a')
-              a.href = url
-              a.download = `rapport_mensuel_ged_${new Date().toISOString().slice(0, 10)}.txt`
-              document.body.appendChild(a)
-              a.click()
-              document.body.removeChild(a)
-              URL.revokeObjectURL(url)
-              toast.success('Rapport mensuel exporté avec succès !')
-            }}
-            className="text-xs font-semibold"
-          >
-            <Download className="h-3.5 w-3.5 mr-1.5 text-primary-500" />
-            Exporter le rapport mensuel
-          </Button>
-
-          <span className="hidden sm:inline-block px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium">
-            Mise à jour en temps réel
+          <span className="px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 font-medium">
+            Synchronisé automatiquement
           </span>
         </div>
       </motion.div>
@@ -282,9 +267,9 @@ Document certifié conforme par la GED Entreprise.`
             <div className="text-3xl font-black text-slate-900 dark:text-white mt-1 leading-tight">
               {isLoading ? <Skeleton height="h-9" width="w-16" /> : <CountUp end={totalDocuments} />}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1.5">
-              <TrendingUp className="h-3.5 w-3.5 stroke-[2.5]" />
-              <span>+12% ce mois</span>
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 mt-1.5">
+              <TrendingUp className="h-3.5 w-3.5" />
+              <span>Données enregistrées</span>
             </div>
           </div>
           <div className="h-12 w-12 rounded-full bg-[#f0f2fe] text-[#5252e0] dark:bg-[#5252e0]/20 dark:text-[#7f83ff] flex items-center justify-center shrink-0">
@@ -339,7 +324,7 @@ Document certifié conforme par la GED Entreprise.`
               {isLoading ? <Skeleton height="h-9" width="w-16" /> : <CountUp end={parseFloat(storageMo)} decimals={1} suffix=" Mo" />}
             </div>
             <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400 mt-1.5">
-              <span>Quota 10 Go</span>
+              <span>Taille des fichiers enregistrés</span>
             </div>
           </div>
           <div className="h-12 w-12 rounded-full bg-[#f0f2fe] text-[#5252e0] dark:bg-[#5252e0]/20 dark:text-[#7f83ff] flex items-center justify-center shrink-0">

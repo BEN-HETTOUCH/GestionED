@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react'
-import { motion } from 'framer-motion'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -7,12 +6,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   User,
   Shield,
-  KeyRound,
   Laptop,
   Smartphone,
   Globe,
   Lock,
-  Mail,
   Building2,
   Check,
   AlertCircle,
@@ -22,9 +19,6 @@ import {
   Sun,
   Eye,
   EyeOff,
-  RefreshCw,
-  Clock,
-  ShieldAlert,
 } from 'lucide-react'
 import { profileApi } from '@/api/profile'
 import { useAuth } from '@/hooks/useAuth'
@@ -39,6 +33,7 @@ import Avatar from '@/components/ui/Avatar'
 import Badge from '@/components/ui/Badge'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import Skeleton from '@/components/ui/Skeleton'
+import EmptyState from '@/components/ui/EmptyState'
 import { toast } from 'sonner'
 
 // Zod schemas
@@ -64,12 +59,10 @@ const passwordSchema = z
   })
 
 export default function Profile() {
-  const { user } = useAuth()
+  const { user, refreshUser } = useAuth()
   const { dark, toggle: toggleTheme } = useTheme()
   const queryClient = useQueryClient()
 
-  // Selected language state (placeholder FR/AR/EN)
-  const [language, setLanguage] = useState('fr')
   const [showCurrentPw, setShowCurrentPw] = useState(false)
   const [showNewPw, setShowNewPw] = useState(false)
   const [revokingSessionId, setRevokingSessionId] = useState(null)
@@ -79,6 +72,7 @@ export default function Profile() {
   const {
     data: sessionsRes,
     isLoading: isSessionsLoading,
+    isError: isSessionsError,
     refetch: refetchSessions,
   } = useQuery({
     queryKey: ['profile', 'sessions'],
@@ -90,7 +84,9 @@ export default function Profile() {
   // Profile info mutation
   const profileMutation = useMutation({
     mutationFn: (data) => profileApi.updateInfo(data),
-    onSuccess: (res) => {
+    onSuccess: async (res) => {
+      await refreshUser()
+      infoForm.reset({ name: res.data.name, email: res.data.email })
       toast.success(res.message || 'Informations mises à jour.')
     },
     onError: (err) => {
@@ -156,7 +152,7 @@ export default function Profile() {
 
   // Password strength calculation
   const newPasswordValue = passwordForm.watch('new_password') || ''
-  const passwordStrength = useMemo(() => {
+  const passwordStrength = (() => {
     if (!newPasswordValue) return { score: 0, label: 'Vide', color: 'bg-slate-200 dark:bg-slate-800' }
     let score = 0
     if (newPasswordValue.length >= 8) score += 1
@@ -168,7 +164,7 @@ export default function Profile() {
     if (score <= 2) return { score: 1, label: 'Faible', color: 'bg-rose-500' }
     if (score <= 4) return { score: 2, label: 'Moyen', color: 'bg-amber-500' }
     return { score: 3, label: 'Excellent', color: 'bg-emerald-500' }
-  }, [newPasswordValue])
+  })()
 
   const tabs = [
     {
@@ -358,6 +354,23 @@ export default function Profile() {
                 <Skeleton className="h-16 w-full rounded-xl" />
                 <Skeleton className="h-16 w-full rounded-xl" />
               </div>
+            ) : isSessionsError ? (
+              <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300">
+                <span className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  Impossible de charger les sessions actives.
+                </span>
+                <Button variant="outline" size="sm" onClick={() => refetchSessions()}>
+                  Réessayer
+                </Button>
+              </div>
+            ) : sessions.length === 0 ? (
+              <EmptyState
+                icon={Laptop}
+                title="Aucune session active"
+                description="Les sessions connectées à votre compte apparaîtront ici."
+                className="py-8"
+              />
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-100 dark:border-slate-800 rounded-xl overflow-hidden">
                 {sessions.map((sess) => {
@@ -385,7 +398,9 @@ export default function Profile() {
                           <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-0.5">
                             <span className="font-mono">{sess.ip_address}</span>
                             <span>•</span>
-                            <span>Actif récemment</span>
+                            <span>
+                              Actif le {new Date(sess.last_active).toLocaleString('fr-FR')}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -436,7 +451,7 @@ export default function Profile() {
             </Button>
           </div>
 
-          {/* Language preference (placeholder FR/AR/EN) */}
+          {/* The interface is currently French-only. */}
           <div className="space-y-3">
             <div className="space-y-1">
               <h4 className="font-semibold text-xs text-slate-900 dark:text-white flex items-center gap-2">
@@ -444,42 +459,12 @@ export default function Profile() {
                 Langue de l'interface
               </h4>
               <p className="text-xs text-slate-500">
-                Sélectionnez votre langue de préférence pour les menus et libellés.
+                Langue actuelle de l'application.
               </p>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-              {[
-                { code: 'fr', label: 'Français (FR)', active: true },
-                { code: 'ar', label: 'العربية (AR)', placeholder: true },
-                { code: 'en', label: 'English (EN)', placeholder: true },
-              ].map((lang) => {
-                const isSelected = language === lang.code
-                return (
-                  <button
-                    key={lang.code}
-                    type="button"
-                    onClick={() => {
-                      setLanguage(lang.code)
-                      if (lang.placeholder) {
-                        toast.info(`Langue ${lang.label} activée (simulation). L'application reste en français selon les règles.`)
-                      } else {
-                        toast.success('Langue française configurée.')
-                      }
-                    }}
-                    className={`p-3 rounded-xl border text-left transition-all ${
-                      isSelected
-                        ? 'border-primary-500 bg-primary-50/50 dark:bg-primary-950/20 text-primary-700 dark:text-primary-300 font-semibold ring-2 ring-primary-500/20'
-                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs">{lang.label}</span>
-                      {isSelected && <Check className="h-4 w-4 text-primary-600 dark:text-primary-400" />}
-                    </div>
-                  </button>
-                )
-              })}
+            <div className="inline-flex items-center gap-2 rounded-xl border border-primary-500 bg-primary-50/50 px-3 py-2 text-xs font-semibold text-primary-700 dark:bg-primary-950/20 dark:text-primary-300">
+              Français (FR)
+              <Check className="h-4 w-4" aria-hidden="true" />
             </div>
           </div>
         </Card>

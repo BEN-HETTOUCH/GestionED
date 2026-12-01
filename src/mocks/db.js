@@ -234,15 +234,17 @@ export const store = {
   documents:         [...documents],
   versions:          [...versions],
   accessGrants:      [...accessGrants],
+  departmentAccessGrants: [],
   notifications:     [...notifications],
   crossDeptRequests: [...crossDeptRequests],
   deletionRequests:  [...deletionRequests],
   extensionRequests: [...extensionRequests],
   auditLog:          [...auditLog],
+  comments:          [],
   sessions:          new Map(), // token → userId
   activeSessions:    [...initialSessions],
   ids: {
     document: 41, version: _vid, accessGrant: 8,
-    notification: 10, crossDeptRequest: 5, deletionRequest: 3, extensionRequest: 2, auditLog: 15, session: 5,
+    notification: 10, crossDeptRequest: 5, deletionRequest: 3, extensionRequest: 2, auditLog: 15, comment: 1, departmentAccessGrant: 1, session: 5,
   },
 }

@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   GitPullRequest,
@@ -7,12 +6,6 @@ import {
   XCircle,
   Clock,
   Search,
-  Building2,
-  FileText,
-  User,
-  ShieldCheck,
-  RotateCcw,
-  Check,
   History,
   AlertTriangle,
   RefreshCw,
@@ -48,12 +41,12 @@ export default function CrossDeptRequests() {
     queryKey: ['cross-dept-requests'],
     queryFn: () => crossDeptApi.getAll(),
   })
-  const allRequests = reqRes?.data || []
+  const allRequests = useMemo(() => reqRes?.data || [], [reqRes])
 
   // Mutation: Decide request (approve / reject)
   const decideMutation = useMutation({
-    mutationFn: ({ id, decision }) =>
-      crossDeptApi.decide(id, { decision }),
+    mutationFn: ({ id, decision, reason }) =>
+      crossDeptApi.decide(id, { decision, comment: reason }),
     onSuccess: (res, { decision }) => {
       toast.success(
         res.message ||
@@ -150,7 +143,7 @@ export default function CrossDeptRequests() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher par document, demandeur..."
+            placeholder="Rechercher par périmètre, demandeur..."
             className="w-full h-9 pl-8 pr-3 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-primary-500/20 text-slate-900 dark:text-white"
           />
         </div>
@@ -207,7 +200,9 @@ export default function CrossDeptRequests() {
                 {/* Header row with badges */}
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-heading font-bold text-sm text-slate-900 dark:text-white">
-                    {req.document_title || `Document #${req.document_id}`}
+                    {req.scope === 'department'
+                      ? `Tous les documents de ${req.target_department_name}`
+                      : req.document_title || `Document #${req.document_id}`}
                   </span>
                   <StatusBadge status={req.status} size="sm" />
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
@@ -277,7 +272,7 @@ export default function CrossDeptRequests() {
           decideMutation.mutate({ id: approvingReq.id, decision: 'approved' })
         }
         title="Approuver la demande d'accès"
-        description={`Confirmez-vous l'octroi d'un accès temporaire de 14 jours sur "${approvingReq?.document_title}" pour ${approvingReq?.requester_name} ?`}
+        description={`Confirmez-vous l'octroi d'un accès temporaire de ${approvingReq?.duration_days || 14} jours pour ${approvingReq?.requester_name} ?`}
         confirmLabel="Approuver l'accès"
         cancelLabel="Annuler"
         variant="primary"
@@ -288,8 +283,8 @@ export default function CrossDeptRequests() {
       <RejectModal
         isOpen={Boolean(rejectingReq)}
         onClose={() => setRejectingReq(null)}
-        onReject={() =>
-          decideMutation.mutate({ id: rejectingReq.id, decision: 'rejected' })
+        onReject={(reason) =>
+          decideMutation.mutate({ id: rejectingReq.id, decision: 'rejected', reason })
         }
         title={`Refuser la demande #${rejectingReq?.id}`}
         isLoading={decideMutation.isPending}

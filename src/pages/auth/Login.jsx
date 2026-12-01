@@ -32,7 +32,7 @@ const DEMOS = [
   {
     id: "super",
     name: "Super Admin",
-    email: "super@ged.ma",
+    email: "superadmin@ged.fr",
     role: "Direction",
     icon: ShieldCheck,
     accent: "#0e7063",
@@ -43,7 +43,7 @@ const DEMOS = [
   {
     id: "rh",
     name: "Admin RH",
-    email: "admin.rh@ged.ma",
+    email: "admin.rh@ged.fr",
     role: "Département",
     icon: Building2,
     accent: "#b45309",
@@ -54,7 +54,7 @@ const DEMOS = [
   {
     id: "emp",
     name: "Employé",
-    email: "employe@ged.ma",
+    email: "pierre.martin@ged.fr",
     role: "Consultant",
     icon: UserCircle2,
     accent: "#4338ca",
@@ -442,7 +442,7 @@ export default function Login() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { email: "super@ged.ma", password: "password", remember: false },
+    defaultValues: { email: "superadmin@ged.fr", password: "password", remember: false },
   });
 
   const fillDemo = (d) => {
@@ -465,7 +465,7 @@ export default function Login() {
       await login(email, password);
       navigate("/", { replace: true });
     } catch (err) {
-      setServerError(err?.response?.data?.message || "Identifiants incorrects. Veuillez réessayer.");
+      setServerError(err?.message || err?.response?.data?.message || "Identifiants incorrects. Veuillez réessayer.");
       setShakeKey((k) => k + 1);
     }
   };

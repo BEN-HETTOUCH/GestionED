@@ -32,6 +32,7 @@ export default function Trash() {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const isAdmin = user?.role === ROLES.SUPER_ADMIN || user?.role === ROLES.ADMIN_DEPT
+  const canPurge = user?.role === ROLES.SUPER_ADMIN
 
   const [search, setSearch] = useState('')
   const [selectedDocToRestore, setSelectedDocToRestore] = useState(null)
@@ -238,7 +239,7 @@ export default function Trash() {
                       <RotateCcw className="h-3.5 w-3.5 mr-1 text-emerald-600" />
                       Restaurer
                     </Button>
-                    {isAdmin && (
+                    {canPurge && (
                       <Button
                         variant="ghost"
                         size="sm"

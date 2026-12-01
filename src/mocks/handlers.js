@@ -97,7 +97,18 @@ export const handlers = [
 
     // Sort by updated_at descending
     docs = [...docs].sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
-    const enriched = docs.map(enrichDoc)
+    const enriched = docs.map((doc) => {
+      const directExpiry = store.accessGrants
+        .filter((grant) => grant.document_id === doc.id && grant.user_id === auth.user.id)
+        .map((grant) => grant.expires_at)
+      const departmentExpiry = store.departmentAccessGrants
+        .filter((grant) => grant.department_id === doc.department_id && grant.user_id === auth.user.id)
+        .map((grant) => grant.expires_at)
+      const expiries = [...directExpiry, ...departmentExpiry]
+        .filter((value) => value && new Date(value).getTime() > Date.now())
+        .sort()
+      return { ...enrichDoc(doc), access_expires_at: expiries[expiries.length - 1] ?? null }
+    })
 
     return paginate(enriched, sp)
   }),
@@ -172,6 +183,20 @@ export const handlers = [
           granted_by_name: granter?.name ?? '',
         }
       })
+    if (auth.user.role === 'employe') {
+      const departmentGrant = store.departmentAccessGrants.find((grant) =>
+        grant.department_id === doc.department_id &&
+        grant.user_id === auth.user.id &&
+        new Date(grant.expires_at).getTime() > Date.now()
+      )
+      if (departmentGrant) {
+        grants.push({
+          ...departmentGrant,
+          department_scope: true,
+          user_name: auth.user.name,
+        })
+      }
+    }
 
     const enriched = {
       ...enrichDoc(doc),
@@ -180,6 +205,83 @@ export const handlers = [
     }
 
     return ok(enriched)
+  }),
+
+  http.get(`${BASE}/documents/:id/comments`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+    const docId = parseInt(params.id, 10)
+    if (!visibleDocs(auth.user).some((doc) => doc.id === docId)) {
+      return err("Accès refusé. Vous n'avez pas les droits pour consulter ce document.", null, 403)
+    }
+    const comments = store.comments
+      .filter((comment) => comment.document_id === docId)
+      .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+      .map((comment) => {
+        const author = store.users.find((item) => item.id === comment.user_id)
+        return {
+          id: comment.id,
+          author: author?.name ?? 'Utilisateur',
+          role: author?.role === 'super_admin' ? 'Super Admin' : author?.role === 'admin_dept' ? 'Admin Dép.' : 'Employé',
+          date: new Date(comment.created_at).toLocaleString('fr-FR'),
+          text: comment.text,
+          created_at: comment.created_at,
+        }
+      })
+    return ok(comments)
+  }),
+
+  http.post(`${BASE}/documents/:id/comments`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+    const docId = parseInt(params.id, 10)
+    if (!visibleDocs(auth.user).some((doc) => doc.id === docId)) {
+      return err("Accès refusé. Vous n'avez pas les droits pour consulter ce document.", null, 403)
+    }
+    const body = await request.json().catch(() => ({}))
+    const text = typeof body.text === 'string' ? body.text.trim() : ''
+    if (!text || text.length > 5000) return err('Le commentaire est requis (5 000 caractères maximum).')
+    const createdAt = new Date().toISOString()
+    const comment = {
+      id: store.ids.comment++,
+      document_id: docId,
+      user_id: auth.user.id,
+      text,
+      created_at: createdAt,
+    }
+    store.comments.push(comment)
+    audit(auth.user.id, 'document.comment', docId, 'Commentaire ajouté au document.')
+    return ok({
+      id: comment.id,
+      author: auth.user.name,
+      role: auth.user.role === 'super_admin' ? 'Super Admin' : auth.user.role === 'admin_dept' ? 'Admin Dép.' : 'Employé',
+      date: new Date(createdAt).toLocaleString('fr-FR'),
+      text,
+      created_at: createdAt,
+    }, 'Commentaire ajouté.', 201)
+  }),
+
+  http.get(`${BASE}/documents/:id/history`, async ({ request, params }) => {
+    await sleep()
+    const auth = requireAuth(request)
+    if (auth.error) return auth.error
+    const docId = parseInt(params.id, 10)
+    if (!visibleDocs(auth.user).some((doc) => doc.id === docId)) {
+      return err("Accès refusé. Vous n'avez pas les droits pour consulter ce document.", null, 403)
+    }
+    const history = store.auditLog
+      .filter((entry) => entry.document_id === docId)
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      .map((entry) => ({
+        id: entry.id,
+        action: entry.action,
+        user_name: store.users.find((item) => item.id === entry.user_id)?.name ?? 'Utilisateur',
+        changes: entry.after_state,
+        created_at: entry.created_at,
+      }))
+    return ok(history)
   }),
 
   // ── DOCUMENTS: POST /documents ─────────────────────────────────
@@ -353,15 +455,16 @@ export const handlers = [
     store.versions.push(newVersion)
 
     doc.updated_at = nowIso
-    // Notify department admin or super admin
-    if (auth.user.role === 'employe') {
-      const deptAdmin = store.users.find(
-        (u) => u.role === 'admin_dept' && u.department_id === doc.department_id
+    doc.status = 'pending'
+    if (auth.user.role !== 'super_admin') {
+      const reviewerRole = auth.user.role === 'admin_dept' ? 'super_admin' : 'admin_dept'
+      const reviewers = store.users.filter(
+        (u) => u.role === reviewerRole && (reviewerRole !== 'admin_dept' || u.department_id === doc.department_id)
       )
-      if (deptAdmin) {
+      for (const reviewer of reviewers) {
         store.notifications.unshift({
           id: store.ids.notification++,
-          user_id: deptAdmin.id,
+          user_id: reviewer.id,
           type: 'validation_request',
           title: 'Nouvelle version à valider',
           message: `${auth.user.name} a soumis la version ${nextVerNum} de "${doc.title}"`,
@@ -414,87 +517,35 @@ export const handlers = [
       return err('Accès réservé aux administrateurs.', null, 403)
     }
 
-    // If super_admin: sees pending docs/versions submitted by admin_dept or cross-dept
-    // If admin_dept: sees pending docs/versions in their department submitted by employees
     const pendingItems = []
-
-    // 1. Pending documents
-    for (const doc of store.documents) {
-      if (doc.status !== 'pending') continue
-      const docOwner = store.users.find((u) => u.id === doc.owner_id)
-
-      if (auth.user.role === 'admin_dept') {
-        if (doc.department_id === auth.user.department_id && docOwner?.role === 'employe') {
-          pendingItems.push({
-            type: 'document',
-            id: doc.id,
-            document_id: doc.id,
-            title: doc.title,
-            department_id: doc.department_id,
-            owner_name: docOwner?.name ?? 'Employé',
-            owner_role: docOwner?.role ?? 'employe',
-            created_at: doc.created_at,
-            version_number: 1,
-            details: `Document en attente de validation (${doc.type.toUpperCase()})`,
-          })
-        }
-      } else if (auth.user.role === 'super_admin') {
-        // Super admin validates uploads from admin_dept
-        if (docOwner?.role === 'admin_dept') {
-          pendingItems.push({
-            type: 'document',
-            id: doc.id,
-            document_id: doc.id,
-            title: doc.title,
-            department_id: doc.department_id,
-            owner_name: docOwner?.name ?? 'Admin Dept',
-            owner_role: docOwner?.role ?? 'admin_dept',
-            created_at: doc.created_at,
-            version_number: 1,
-            details: `Téléversement admin de département en attente`,
-          })
-        }
-      }
-    }
-
-    // 2. Pending versions on documents
     for (const v of store.versions) {
-      if (v.status !== 'pending' || v.version_number === 1) continue
+      if (v.status !== 'pending') continue
       const doc = store.documents.find((d) => d.id === v.document_id)
-      if (!doc) continue
+      if (!doc || doc.status !== 'pending') continue
       const creator = store.users.find((u) => u.id === v.created_by)
+      const needsDepartmentReview = creator?.role === 'employe' && !v.department_approved_at
+      const isSuperAdminReview = creator?.role === 'admin_dept' || (creator?.role === 'employe' && v.department_approved_at)
+      const visibleToReviewer = auth.user.role === 'admin_dept'
+        ? doc.department_id === auth.user.department_id && needsDepartmentReview
+        : auth.user.role === 'super_admin' && isSuperAdminReview
+      if (!visibleToReviewer) continue
 
-      if (auth.user.role === 'admin_dept') {
-        if (doc.department_id === auth.user.department_id && creator?.role === 'employe') {
-          pendingItems.push({
-            type: 'version',
-            id: v.id,
-            document_id: doc.id,
-            title: doc.title,
-            department_id: doc.department_id,
-            owner_name: creator?.name ?? 'Employé',
-            owner_role: creator?.role ?? 'employe',
-            created_at: v.created_at,
-            version_number: v.version_number,
-            details: `Nouvelle version v${v.version_number} en attente`,
-          })
-        }
-      } else if (auth.user.role === 'super_admin') {
-        if (creator?.role === 'admin_dept') {
-          pendingItems.push({
-            type: 'version',
-            id: v.id,
-            document_id: doc.id,
-            title: doc.title,
-            department_id: doc.department_id,
-            owner_name: creator?.name ?? 'Admin Dept',
-            owner_role: creator?.role ?? 'admin_dept',
-            created_at: v.created_at,
-            version_number: v.version_number,
-            details: `Nouvelle version v${v.version_number} soumise par admin`,
-          })
-        }
-      }
+      pendingItems.push({
+        type: 'version',
+        id: v.id,
+        document_id: doc.id,
+        title: doc.title,
+        file_type: doc.type,
+        department_id: doc.department_id,
+        owner_name: creator?.name ?? 'Utilisateur',
+        submitted_by_name: creator?.name ?? 'Utilisateur',
+        submitted_by_role: creator?.role,
+        review_stage: needsDepartmentReview ? 'department' : 'super_admin',
+        department_approved_at: v.department_approved_at ?? null,
+        created_at: v.created_at,
+        version_number: v.version_number,
+        details: `Version v${v.version_number} en attente de validation`,
+      })
     }
 
     return ok(pendingItems)
@@ -517,11 +568,38 @@ export const handlers = [
     if (targetType === 'version') {
       const version = store.versions.find((v) => v.id === id)
       if (!version) return err('Version non trouvée.', null, 404)
+      if (version.status !== 'pending') return err('Cette version n’est plus en attente.', null, 422)
 
       const doc = store.documents.find((d) => d.id === version.document_id)
       if (!doc) return err('Document non trouvé.', null, 404)
 
-      // Mark older official versions as superseded
+      const creator = store.users.find((user) => user.id === version.created_by)
+      if (auth.user.role === 'admin_dept') {
+        if (creator?.role !== 'employe' || doc.department_id !== auth.user.department_id || version.department_approved_at) {
+          return err('Cette version ne relève pas de votre validation.', null, 403)
+        }
+        version.department_approved_by = auth.user.id
+        version.department_approved_at = new Date().toISOString()
+        for (const superAdmin of store.users.filter((user) => user.role === 'super_admin')) {
+          store.notifications.unshift({
+            id: store.ids.notification++,
+            user_id: superAdmin.id,
+            type: 'validation_request',
+            title: 'Document à valider',
+            message: `Le document "${doc.title}" attend votre validation finale.`,
+            read: false,
+            related_id: doc.id,
+            related_type: 'document',
+            created_at: new Date().toISOString(),
+          })
+        }
+        return ok(version, 'Document transmis au Super Administrateur pour validation finale.')
+      }
+
+      if (creator?.role !== 'admin_dept' && !(creator?.role === 'employe' && version.department_approved_at)) {
+        return err('Le document doit d’abord être approuvé par son administrateur de département.', null, 403)
+      }
+
       store.versions
         .filter((v) => v.document_id === doc.id && v.id !== version.id && v.status === 'official')
         .forEach((v) => { v.status = 'superseded' })
@@ -594,9 +672,14 @@ export const handlers = [
     const body = await request.json().catch(() => ({}))
     const { reason } = body
 
-    if (!reason || !reason.trim()) {
+    if (
+      typeof reason !== 'string' ||
+      reason.trim().length < 10 ||
+      reason.trim().length > 200 ||
+      reason.trim().split(/\r\n|\r|\n/).length > 2
+    ) {
       return err('Le motif de refus est obligatoire.', {
-        reason: ['Veuillez renseigner un motif de rejet.'],
+        reason: ['Le motif doit comporter 10 à 200 caractères et tenir sur une ou deux lignes.'],
       })
     }
 
@@ -608,10 +691,22 @@ export const handlers = [
       if (!version) return err('Version non trouvée.', null, 404)
 
       const doc = store.documents.find((d) => d.id === version.document_id)
+      const creator = store.users.find((user) => user.id === version.created_by)
+      if (auth.user.role === 'admin_dept') {
+        if (creator?.role !== 'employe' || doc?.department_id !== auth.user.department_id || version.department_approved_at) {
+          return err('Cette version ne relève pas de votre validation.', null, 403)
+        }
+      } else if (creator?.role !== 'admin_dept' && !(creator?.role === 'employe' && version.department_approved_at)) {
+        return err('Le document doit d’abord être approuvé par son administrateur de département.', null, 403)
+      }
+      if (version.status !== 'pending') return err('Cette version n’est plus en attente.', null, 422)
       version.status = 'rejected'
       version.rejection_reason = reason.trim()
 
       if (doc) {
+        doc.status = store.versions.some((candidate) => candidate.document_id === doc.id && candidate.status === 'official')
+          ? 'validated'
+          : 'rejected'
         store.notifications.unshift({
           id: store.ids.notification++,
           user_id: version.created_by,
@@ -692,7 +787,20 @@ export const handlers = [
       }
     })
 
-    return ok(enriched)
+    const departmentGrants = auth.user.role === 'employe'
+      ? store.departmentAccessGrants
+          .filter((g) => g.user_id === auth.user.id && new Date(g.expires_at).getTime() > Date.now())
+          .map((g) => ({
+            ...g,
+            scope: 'department',
+            document_id: null,
+            document_title: `Documents du département ${store.departments.find((d) => d.id === g.department_id)?.name ?? ''}`,
+            department_name: store.departments.find((d) => d.id === g.department_id)?.name ?? '',
+            user_name: auth.user.name,
+            granted_by_name: store.users.find((u) => u.id === g.granted_by)?.name ?? 'Super Administrateur',
+          }))
+      : []
+    return ok([...enriched.map((grant) => ({ ...grant, scope: 'document' })), ...departmentGrants])
   }),
 
   // ── ACCESS GRANTS: POST /access-grants ─────────────────────────
@@ -1018,7 +1126,8 @@ export const handlers = [
 
     if (id) {
       const notif = store.notifications.find((n) => n.id === id && n.user_id === auth.user.id)
-      if (notif) notif.read = true
+      if (!notif) return err('Notification introuvable.', null, 404)
+      notif.read = true
     } else {
       // Mark all as read for current user
       store.notifications
@@ -1058,7 +1167,8 @@ export const handlers = [
         requester_email: requester?.email ?? '',
         source_department_name: sourceDept?.name ?? '',
         target_department_name: targetDept?.name ?? '',
-        document_title: doc?.title ?? 'Document',
+        scope: r.document_id ? 'document' : 'department',
+        document_title: doc?.title ?? '',
       }
     })
 
@@ -1072,24 +1182,38 @@ export const handlers = [
     if (auth.error) return auth.error
 
     const body = await request.json().catch(() => ({}))
-    const { document_id, permission = 'view', reason } = body
-
-    if (!document_id || !reason || !reason.trim()) {
-      return err('Document et justification requis.', {
-        document_id: !document_id ? ['Le document cible est requis.'] : undefined,
-        reason: !reason ? ['Le motif de la demande est obligatoire.'] : undefined,
-      })
+    const {
+      scope = 'document',
+      document_id,
+      target_department_id,
+      permission = 'view',
+      duration_days = 7,
+      reason,
+    } = body
+    const targetDepartmentId = parseInt(target_department_id, 10)
+    if (!reason || !reason.trim()) return err('Le motif de la demande est obligatoire.')
+    if (!auth.user.department_id || !targetDepartmentId || targetDepartmentId === auth.user.department_id) {
+      return err('Le département cible doit être différent du vôtre.', null, 422)
     }
-
-    const doc = store.documents.find((d) => d.id === parseInt(document_id, 10))
-    if (!doc) return err('Document non trouvé.', null, 404)
+    const doc = scope === 'department'
+      ? null
+      : store.documents.find((d) => d.id === parseInt(document_id, 10))
+    if (scope !== 'department' && !doc) return err('Document non trouvé.', null, 404)
+    if (doc && doc.department_id !== targetDepartmentId) return err('Le département cible ne correspond pas au document.', null, 422)
+    if (store.crossDeptRequests.some((item) =>
+      item.requester_id === auth.user.id &&
+      item.target_department_id === targetDepartmentId &&
+      item.document_id === (doc?.id ?? null) &&
+      item.status === 'pending'
+    )) return err('Une demande est déjà en attente pour cette cible.', null, 409)
 
     const newReq = {
       id: store.ids.crossDeptRequest++,
-      document_id: doc.id,
+      document_id: doc?.id ?? null,
       requester_id: auth.user.id,
-      target_department_id: doc.department_id,
+      target_department_id: targetDepartmentId,
       permission,
+      duration_days,
       reason: reason.trim(),
       status: 'pending',
       decided_by: null,
@@ -1107,7 +1231,9 @@ export const handlers = [
         user_id: superAdmin.id,
         type: 'cross_dept_request',
         title: 'Demande inter-départementale',
-        message: `${auth.user.name} demande un accès à "${doc.title}"`,
+        message: scope === 'department'
+          ? `${auth.user.name} demande un accès temporaire au département ${store.departments.find((d) => d.id === targetDepartmentId)?.name}.`
+          : `${auth.user.name} demande un accès à "${doc.title}"`,
         read: false,
         related_id: newReq.id,
         related_type: 'cross_dept_request',
@@ -1115,7 +1241,7 @@ export const handlers = [
       })
     }
 
-    audit(auth.user.id, 'cross_dept.create', doc.id, `Demande d'accès inter-département : ${reason.trim()}`)
+    audit(auth.user.id, 'cross_dept.create', doc?.id ?? null, `Demande d'accès inter-département : ${reason.trim()}`)
 
     return ok(newReq, 'Demande envoyée au Super Administrateur.', 201)
   }),
@@ -1151,24 +1277,37 @@ export const handlers = [
     const doc = store.documents.find((d) => d.id === reqItem.document_id)
 
     if (decision === 'approved') {
-      // Automatically create an access grant for 14 days
-      const expiresAt = new Date(Date.now() + 14 * 86400e3).toISOString()
-      store.accessGrants.unshift({
-        id: store.ids.accessGrant++,
-        document_id: reqItem.document_id,
-        user_id: reqItem.requester_id,
-        granted_by: auth.user.id,
-        permission: reqItem.permission,
-        expires_at: expiresAt,
-        created_at: new Date().toISOString(),
-      })
+      const expiresAt = new Date(Date.now() + (reqItem.duration_days || 14) * 86400e3).toISOString()
+      if (reqItem.document_id) {
+        store.accessGrants.unshift({
+          id: store.ids.accessGrant++,
+          document_id: reqItem.document_id,
+          user_id: reqItem.requester_id,
+          granted_by: auth.user.id,
+          permission: reqItem.permission,
+          expires_at: expiresAt,
+          created_at: new Date().toISOString(),
+        })
+      } else {
+        store.departmentAccessGrants.unshift({
+          id: store.ids.departmentAccessGrant++,
+          department_id: reqItem.target_department_id,
+          user_id: reqItem.requester_id,
+          granted_by: auth.user.id,
+          permission: reqItem.permission,
+          expires_at: expiresAt,
+          created_at: new Date().toISOString(),
+        })
+      }
 
       store.notifications.unshift({
         id: store.ids.notification++,
         user_id: reqItem.requester_id,
         type: 'access_granted',
         title: 'Demande inter-départementale approuvée',
-        message: `Votre demande d'accès à "${doc?.title ?? 'document'}" a été validée.`,
+        message: reqItem.document_id
+          ? `Votre demande d'accès à "${doc?.title ?? 'document'}" a été validée.`
+          : `Votre demande d'accès temporaire au département ${store.departments.find((d) => d.id === reqItem.target_department_id)?.name} a été validée.`,
         read: false,
         related_id: reqItem.id,
         related_type: 'cross_dept_request',
@@ -1182,7 +1321,9 @@ export const handlers = [
         user_id: reqItem.requester_id,
         type: 'cross_dept_rejected',
         title: 'Demande inter-départementale refusée',
-        message: `Votre demande d'accès à "${doc?.title ?? 'document'}" a été refusée.`,
+        message: reqItem.document_id
+          ? `Votre demande d'accès à "${doc?.title ?? 'document'}" a été refusée.`
+          : 'Votre demande d’accès au département a été refusée.',
         read: false,
         related_id: reqItem.id,
         related_type: 'cross_dept_request',

@@ -1,29 +1,13 @@
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import {
-  X,
   CheckCircle2,
   XCircle,
   RotateCcw,
-  FileText,
-  Calendar,
-  User,
-  HardDrive,
-  ArrowRight,
   ShieldAlert,
-  Sparkles,
-  Layers,
-  Clock,
-  AlertCircle,
-  ZoomIn,
-  ZoomOut,
-  ChevronRight,
-  ExternalLink,
 } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
 import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/ui/StatusBadge'
-import Avatar from '@/components/ui/Avatar'
 import RejectModal from '@/components/ui/RejectModal'
 import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
 
@@ -37,7 +21,6 @@ export default function VersionReviewDrawer({
   isActionLoading = false,
 }) {
   const [showRejectModal, setShowRejectModal] = useState(false)
-  const [zoomLevel, setZoomLevel] = useState(100)
 
   if (!item) return null
 
@@ -57,7 +40,7 @@ export default function VersionReviewDrawer({
   const newVersion = {
     version_number: item.version_number || 2,
     status: 'pending',
-    author: item.owner_name || 'Pierre Martin',
+    author: item.submitted_by_name || item.owner_name || 'Pierre Martin',
     date: item.created_at ? new Date(item.created_at).toLocaleDateString('fr-FR') : "Aujourd'hui",
     size: item.size || '285 Ko',
     checksum: 'e3b0c44298fc...7ae1',
@@ -93,14 +76,14 @@ export default function VersionReviewDrawer({
           <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-xl bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700">
-                <FileTypeIcon type={item.type || 'pdf'} className="h-6 w-6" />
+                <FileTypeIcon type={item.file_type || 'pdf'} className="h-6 w-6" />
               </div>
               <div>
                 <h4 className="font-heading font-bold text-sm text-slate-900 dark:text-white">
                   {item.title}
                 </h4>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Type : {item.type?.toUpperCase() || 'DOCUMENT'} • Soumis par <span className="font-medium text-slate-700 dark:text-slate-300">{item.owner_name}</span>
+                  Type : {(item.file_type || 'DOCUMENT').toUpperCase()} • Soumis par <span className="font-medium text-slate-700 dark:text-slate-300">{item.submitted_by_name || item.owner_name}</span>
                 </p>
               </div>
             </div>
@@ -113,7 +96,9 @@ export default function VersionReviewDrawer({
             <div>
               <span className="font-bold">Décision requise de validation :</span>
               <p className="mt-0.5 opacity-90 leading-relaxed">
-                Tant que cette version n'est pas acceptée, l'ancienne version reste le document officiel pour tous les collaborateurs.
+                {item.review_stage === 'department'
+                  ? 'Votre approbation transmet le document au Super Administrateur. Il reste en attente et ne devient pas officiel avant sa validation finale.'
+                  : "Tant que le Super Administrateur n'a pas validé cette version, l'ancienne version reste le document officiel pour tous les collaborateurs."}
               </p>
             </div>
           </div>
@@ -263,7 +248,7 @@ export default function VersionReviewDrawer({
                 className="shadow-md shadow-primary-500/20 font-semibold"
               >
                 <CheckCircle2 className="h-4 w-4 mr-1.5" />
-                Accepter la version
+                {item.review_stage === 'department' ? 'Approuver et transmettre' : 'Valider définitivement'}
               </Button>
             </div>
           </div>

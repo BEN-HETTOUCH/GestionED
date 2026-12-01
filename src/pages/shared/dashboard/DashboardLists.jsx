@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import {
   FileText,
-  FileCheck2,
   Clock,
   ArrowRight,
   ShieldCheck,
@@ -169,10 +168,66 @@ export function PendingActionsList({ items = [], isAdmin = false }) {
 const ACTION_ICONS = {
   'auth.login': { icon: LogIn, bg: 'bg-primary-100 text-primary-600 dark:bg-primary-950 dark:text-primary-400' },
   'document.upload': { icon: UploadCloud, bg: 'bg-accent-100 text-accent-600 dark:bg-accent-950 dark:text-accent-400' },
+  'document.update': { icon: FileText, bg: 'bg-primary-100 text-primary-600 dark:bg-primary-950 dark:text-primary-400' },
   'document.validate': { icon: CheckCircle2, bg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400' },
   'document.reject': { icon: XCircle, bg: 'bg-danger-100 text-danger-600 dark:bg-danger-950 dark:text-danger-400' },
+  'document.delete': { icon: FileText, bg: 'bg-danger-100 text-danger-600 dark:bg-danger-950 dark:text-danger-400' },
+  'document.version_create': { icon: UploadCloud, bg: 'bg-accent-100 text-accent-600 dark:bg-accent-950 dark:text-accent-400' },
+  'document.version_approve': { icon: CheckCircle2, bg: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400' },
+  'document.version_reject': { icon: XCircle, bg: 'bg-danger-100 text-danger-600 dark:bg-danger-950 dark:text-danger-400' },
+  'document.comment': { icon: FileText, bg: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
   'access.grant': { icon: KeyRound, bg: 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400' },
+  'access.revoke': { icon: KeyRound, bg: 'bg-danger-100 text-danger-600 dark:bg-danger-950 dark:text-danger-400' },
   'user.create': { icon: UserCheck, bg: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+}
+
+const ACTION_DESCRIPTIONS = {
+  'auth.login': 's’est connecté',
+  'document.upload': 'a ajouté un document',
+  'document.update': 'a modifié un document',
+  'document.validate': 'a validé un document',
+  'document.reject': 'a refusé un document',
+  'document.delete': 'a placé un document dans la corbeille',
+  'document.restore': 'a restauré un document',
+  'document.permanent_delete': 'a supprimé définitivement un document',
+  'document.version_create': 'a soumis une nouvelle version',
+  'document.version_approve': 'a validé une nouvelle version',
+  'document.version_reject': 'a refusé une nouvelle version',
+  'document.comment': 'a commenté un document',
+  'document.delete_request': 'a demandé la suppression d’un document',
+  'access.grant': 'a accordé un accès à un document',
+  'access.revoke': 'a révoqué un accès à un document',
+  'access.extend': 'a prolongé un accès à un document',
+  'access.extend_request': 'a demandé la prolongation d’un accès',
+  'cross_dept.create': 'a demandé un accès inter-départemental',
+  'cross_dept.approve': 'a approuvé une demande inter-départementale',
+  'cross_dept.reject': 'a refusé une demande inter-départementale',
+  'user.create': 'a créé un utilisateur',
+  'user.update': 'a modifié un utilisateur',
+  'department.create': 'a créé un département',
+  'department.update': 'a modifié un département',
+  'folder.create': 'a créé un dossier',
+  'folder.update': 'a modifié un dossier',
+  'profile.update': 'a modifié son profil',
+  'security.password_change': 'a modifié son mot de passe',
+  'security.session_revoke': 'a déconnecté une session',
+  'security.sessions_revoke_all': 'a déconnecté les autres sessions',
+}
+
+function getActivityDescription(item) {
+  const action = ACTION_DESCRIPTIONS[item.action]
+  if (!action) return 'a effectué une modification'
+
+  const changes = item.metadata?.changes || {}
+  const title = item.document_title || changes.title
+  if (title && item.action.startsWith('document.')) {
+    return `${action} : ${title}`
+  }
+  const subject = changes.name
+  if (subject && (item.action.startsWith('user.') || item.action.startsWith('department.') || item.action.startsWith('folder.'))) {
+    return `${action} : ${subject}`
+  }
+  return action
 }
 
 export function ActivityFeed({ activities = [] }) {
@@ -217,18 +272,16 @@ export function ActivityFeed({ activities = [] }) {
               </div>
 
               {/* Text content */}
-              <div className="text-xs">
-                <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2 text-xs">
+                <p className="min-w-0 flex-1 truncate text-slate-600 dark:text-slate-400" title={`${item.user_name || 'Utilisateur'} ${getActivityDescription(item)}`}>
                   <span className="font-semibold text-slate-900 dark:text-white">
                     {item.user_name || 'Utilisateur'}
-                  </span>
-                  <span className="text-[10px] text-slate-400 shrink-0">
-                    {timeAgo(item.created_at)}
-                  </span>
-                </div>
-                <p className="text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
-                  {item.details}
+                  </span>{' '}
+                  {getActivityDescription(item)}
                 </p>
+                <span className="shrink-0 text-[10px] text-slate-400">
+                  {timeAgo(item.created_at)}
+                </span>
               </div>
             </div>
           )

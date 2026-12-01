@@ -6,7 +6,7 @@ import Textarea from './Textarea'
 import Button from './Button'
 
 /**
- * RejectModal — refusal dialog with REQUIRED reason textarea (min 10 chars).
+ * RejectModal — refusal dialog with a required, concise reason.
  *
  * Props:
  *  isOpen, onClose,
@@ -17,8 +17,10 @@ import Button from './Button'
 const schema = z.object({
   reason: z
     .string()
+    .trim()
     .min(10, 'La raison doit comporter au moins 10 caractères.')
-    .max(500, 'Maximum 500 caractères.'),
+    .max(200, 'Maximum 200 caractères.')
+    .refine((reason) => reason.split(/\r\n|\r|\n/).length <= 2, 'Le motif doit tenir sur une ou deux lignes.'),
 })
 
 export default function RejectModal({
@@ -55,10 +57,11 @@ export default function RejectModal({
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         <Textarea
           label="Motif du refus"
-          placeholder="Expliquez la raison du refus (minimum 10 caractères)…"
-          rows={4}
+          placeholder="Expliquez la raison du refus en une ou deux lignes…"
+          rows={2}
+          maxLength={200}
           error={errors.reason?.message}
-          helperText="Obligatoire. Cette raison sera visible par l'auteur du document."
+          helperText="Obligatoire, 10 à 200 caractères, sur une ou deux lignes. Visible par l'auteur."
           {...register('reason')}
         />
 

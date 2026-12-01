@@ -1,24 +1,23 @@
 import { useState, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
   Bell,
   Check,
   CheckCheck,
-  Filter,
+  RefreshCw,
   Search,
   Clock,
   ShieldCheck,
   AlertTriangle,
   KeyRound,
   FileText,
-  Trash2,
   ExternalLink,
-  RefreshCw,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { notificationsApi } from '@/api/notifications'
+import { useAuth } from '@/hooks/useAuth'
+import { ROLES } from '@/constants/roles'
 
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
@@ -75,6 +74,7 @@ function getNotificationBadge(type) {
 
 export default function Notifications() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const queryClient = useQueryClient()
 
   // State
@@ -92,7 +92,7 @@ export default function Notifications() {
     queryKey: ['notifications'],
     queryFn: () => notificationsApi.getAll(),
   })
-  const notifications = notifRes?.data || []
+  const notifications = useMemo(() => notifRes?.data || [], [notifRes])
 
   // Mutations
   const markReadMutation = useMutation({
@@ -100,6 +100,7 @@ export default function Notifications() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
     },
+    onError: (error) => toast.error(error?.message || 'Impossible de mettre à jour la notification.'),
   })
 
   const markAllReadMutation = useMutation({
@@ -108,6 +109,7 @@ export default function Notifications() {
       toast.success('Toutes les notifications sont marquées comme lues.')
       queryClient.invalidateQueries({ queryKey: ['notifications'] })
     },
+    onError: (error) => toast.error(error?.message || 'Impossible de marquer les notifications comme lues.'),
   })
 
   // Filter logic
@@ -124,7 +126,7 @@ export default function Notifications() {
         }
       }
       if (typeFilter === 'access') {
-        if (!notif.type || !notif.type.includes('access')) {
+        if (!notif.type || (!notif.type.includes('access') && !notif.type.includes('cross'))) {
           return false
         }
       }
@@ -163,9 +165,9 @@ export default function Notifications() {
     if (notif.related_type === 'document' && notif.related_id) {
       navigate(`/documents/${notif.related_id}`)
     } else if (notif.related_type === 'cross_dept_request') {
-      navigate('/cross-dept')
+      navigate(user?.role === ROLES.SUPER_ADMIN ? '/cross-dept-requests' : '/cross-dept')
     } else if (notif.related_type === 'access_grant') {
-      navigate('/grant-access')
+      navigate(user?.role === ROLES.EMPLOYE ? '/my-access' : '/grant-access')
     }
   }
 
@@ -260,7 +262,17 @@ export default function Notifications() {
 
       {/* ── Notification List ── */}
       <Card className="overflow-hidden border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800/60">
-        {filteredNotifications.length === 0 ? (
+        {isError ? (
+          <div role="alert" className="flex flex-col items-center gap-3 p-8 text-center">
+            <p className="text-sm text-rose-600 dark:text-rose-400">
+              Impossible de charger les notifications.
+            </p>
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              <RefreshCw className="mr-1.5 h-4 w-4" />
+              Réessayer
+            </Button>
+          </div>
+        ) : filteredNotifications.length === 0 ? (
           <EmptyState
             icon={Bell}
             title="Aucune notification"

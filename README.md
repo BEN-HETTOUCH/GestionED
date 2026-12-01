@@ -1,7 +1,6 @@
-# GED — Gestion Électronique des Documents (Frontend React)
+# GED — Gestion Électronique des Documents
 
-Plateforme web moderne de **Gestion Électronique des Documents (GED)** conçue avec React 18, Vite et Tailwind CSS.  
-L'application communique actuellement avec un **Mock API (MSW)** complet et est prête pour un basculement immédiat vers l'API backend Laravel en modifiant une simple variable d'environnement (`VITE_USE_MOCK=false`).
+Plateforme de **Gestion Électronique des Documents (GED)** avec frontend React/Vite et API Laravel/Sanctum. Le mode local utilise l'API réelle par défaut; MSW reste disponible pour le mode démo.
 
 ---
 
@@ -12,6 +11,7 @@ L'application communique actuellement avec un **Mock API (MSW)** complet et est 
 - **Gestion des Départements** : Création et modification des départements de l'entreprise.
 - **Gouvernance des Administrateurs** : Création des comptes `admin_dept` et assignation à leurs départements respectifs.
 - **Arbitrage Inter-Départemental** : Validation ou refus (avec motif obligatoire) des requêtes d'accès formulées entre départements.
+- **Accès inter-départemental temporaire** : Après approbation, l'utilisateur obtient un accès à durée limitée aux documents du département cible. Les documents restent masqués avant la décision.
 - **Validation Haute Instance** : Validation des documents et nouvelles versions soumis directement par les administrateurs départementaux.
 - **Audit & Conformité** : Consultation du journal d'audit immuable avec filtres (action, utilisateur, date, département) et export CSV côté client.
 - **Corbeille Globale** : Restauration et suppression définitive sécurisée des documents archivés.
@@ -37,32 +37,32 @@ L'application communique actuellement avec un **Mock API (MSW)** complet et est 
 ## 🚀 Installation & Démarrage
 
 ### Prérequis
-- Node.js >= 18.0.0
-- npm ou pnpm
+- PHP 8.3+ avec `pdo_sqlite` et `sqlite3`, Composer
+- Node.js et npm
 
-### 1. Cloner et installer les dépendances
+### 1. Démarrer l'API Laravel
 ```bash
-cd GestionED
-npm install
+cd backend
+composer install
+php artisan migrate --seed
+php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-### 2. Variables d'environnement
-Copiez `.env.example` en `.env` (ou modifiez directement `.env`) :
-```env
-# Mode Mock API (MSW) actif par défaut
-VITE_USE_MOCK=true
+### 2. Démarrer le frontend dans un second terminal
+```bash
+npm install
+npm run dev
+```
 
-# URL de base de l'API backend Laravel (utilisée quand VITE_USE_MOCK=false)
+Le frontend local est configuré pour utiliser l'API Laravel :
+```env
+VITE_USE_MOCK=false
 VITE_API_URL=http://localhost:8000/api/v1
 ```
 
-### 3. Lancer en mode développement
-```bash
-npm run dev
-```
-L'application démarre sur `http://localhost:5173`. Le Service Worker MSW intercepte automatiquement les requêtes et fournit des réponses instantanées réalistes (300-600ms de latence simulée).
+Pour lancer la démo sans backend, définir `VITE_USE_MOCK=true`, puis redémarrer Vite. L'application démarre sur `http://localhost:5173`.
 
-### 4. Build de production & Tests
+### 3. Build, tests et lint
 ```bash
 # Compilation de production
 npm run build
@@ -94,6 +94,8 @@ Tous les mots de passe de test sont : `password`
 ## 📂 Structure du Projet
 
 ```text
+backend/                 # Backend Laravel, API Sanctum, SQLite
+├── README.md            # Installation et conventions API
 src/
 ├── api/                   # Clients Axios centralisés par domaine métier
 │   ├── accessGrants.js    # Accès temporaires

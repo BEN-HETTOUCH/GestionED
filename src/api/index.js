@@ -1,6 +1,7 @@
 export { default as api } from './axios'
 export * from './auth'
 export * from './documents'
+export * from './comments'
 export * from './folders'
 export * from './validations'
 export * from './accessGrants'

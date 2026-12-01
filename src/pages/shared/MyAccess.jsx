@@ -1,18 +1,14 @@
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   KeyRound,
   FileText,
-  Clock,
   RotateCw,
   Search,
   AlertTriangle,
   RefreshCw,
   ArrowRight,
-  ShieldCheck,
-  Calendar,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { accessGrantsApi } from '@/api/accessGrants'
@@ -25,7 +21,6 @@ import ExpiryBadge from '@/components/ui/ExpiryBadge'
 import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
 import Modal from '@/components/ui/Modal'
-import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
 
 export default function MyAccess() {
   const { user } = useAuth()
@@ -59,16 +54,6 @@ export default function MyAccess() {
       g.granted_by_name?.toLowerCase().includes(q)
     )
   })
-
-  // Detect grants expiring soon (< 3 days)
-  const expiringSoonGrants = useMemo(() => {
-    const now = Date.now()
-    return myGrants.filter((g) => {
-      if (!g.expires_at) return false
-      const diffDays = (new Date(g.expires_at).getTime() - now) / (1000 * 60 * 60 * 24)
-      return diffDays > 0 && diffDays <= 3
-    })
-  }, [myGrants])
 
   // Extension request mutation
   const extensionMutation = useMutation({
@@ -157,38 +142,6 @@ export default function MyAccess() {
         </div>
       </div>
 
-      {/* Alert Banner for expiring accesses */}
-      {expiringSoonGrants.length > 0 && (
-        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <Clock className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="font-bold">
-                Attention : {expiringSoonGrants.length} accès temporaire(s) expire(nt) sous 3 jours !
-              </p>
-              <p className="text-slate-600 dark:text-slate-400 mt-0.5">
-                Demandez un renouvellement anticipé pour éviter toute interruption de vos tâches.
-              </p>
-            </div>
-          </div>
-          <Button
-            size="sm"
-            variant="primary"
-            onClick={() => {
-              setExtendingGrant(expiringSoonGrants[0])
-              setDays(14)
-              setReason('Prolongation urgente nécessaire pour finaliser les livrables en cours.')
-            }}
-            className="bg-amber-600 hover:bg-amber-700 text-white shrink-0 self-start sm:self-auto"
-          >
-            <RotateCw className="h-3.5 w-3.5 mr-1.5" />
-            Prolonger en 1-clic
-          </Button>
-        </div>
-      )}
-
       {/* ── Grants List / Grid ── */}
       {filteredGrants.length === 0 ? (
         <Card className="p-12">
@@ -218,12 +171,18 @@ export default function MyAccess() {
                   <ExpiryBadge expiresAt={grant.expires_at} size="md" />
                 </div>
 
-                <Link
-                  to={`/documents/${grant.document_id}`}
-                  className="font-heading font-bold text-sm text-slate-900 dark:text-white hover:text-primary-600 transition-colors line-clamp-2 block mb-1"
-                >
-                  {grant.document_title}
-                </Link>
+                {grant.scope === 'department' ? (
+                  <p className="font-heading font-bold text-sm text-slate-900 dark:text-white line-clamp-2 mb-1">
+                    {grant.document_title}
+                  </p>
+                ) : (
+                  <Link
+                    to={`/documents/${grant.document_id}`}
+                    className="font-heading font-bold text-sm text-slate-900 dark:text-white hover:text-primary-600 transition-colors line-clamp-2 block mb-1"
+                  >
+                    {grant.document_title}
+                  </Link>
+                )}
 
                 <p className="text-[11px] text-slate-400 mb-3">
                   Accordé par <span className="font-medium text-slate-700 dark:text-slate-300">{grant.granted_by_name || 'Admin'}</span>
@@ -247,22 +206,27 @@ export default function MyAccess() {
 
               {/* Card Footer with actions */}
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                <Link
-                  to={`/documents/${grant.document_id}`}
-                  className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline flex items-center gap-1"
-                >
-                  Consulter <ArrowRight className="h-3 w-3" />
-                </Link>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setExtendingGrant(grant)}
-                  className="text-xs h-7"
-                >
-                  <RotateCw className="h-3 w-3 mr-1" />
-                  Prolonger
-                </Button>
+                {grant.scope === 'department' ? (
+                  <span className="text-[11px] text-slate-500">Accès départemental temporaire</span>
+                ) : (
+                  <>
+                    <Link
+                      to={`/documents/${grant.document_id}`}
+                      className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline flex items-center gap-1"
+                    >
+                      Consulter <ArrowRight className="h-3 w-3" />
+                    </Link>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setExtendingGrant(grant)}
+                      className="text-xs h-7"
+                    >
+                      <RotateCw className="h-3 w-3 mr-1" />
+                      Prolonger
+                    </Button>
+                  </>
+                )}
               </div>
             </Card>
           ))}

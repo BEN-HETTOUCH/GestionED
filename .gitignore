@@ -11,6 +11,17 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*
+!.env.example
+backend/.phpunit.result.cache
+backend/database/*.sqlite
+backend/database/*.sqlite-*
+backend/storage/logs/*.log
+backend/storage/framework/
+backend/storage/app/private/
+backend/storage/app/public/
+backend/vendor/
 
 # Editor directories and files
 .vscode/*

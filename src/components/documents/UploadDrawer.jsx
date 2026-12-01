@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useDropzone } from 'react-dropzone'
 import { useForm } from 'react-hook-form'
@@ -66,7 +66,7 @@ export default function UploadDrawer({
   })
 
   // Sync folder when defaultFolderId changes
-  useState(() => {
+  useEffect(() => {
     if (defaultFolderId) {
       setValue('folder_id', String(defaultFolderId))
     }
@@ -139,6 +139,11 @@ export default function UploadDrawer({
 
   // Simulated progress upload & API submission
   const onSubmit = async (data) => {
+    if (!files.length) {
+      toast.error('Veuillez sélectionner un fichier à téléverser.')
+      return
+    }
+
     setIsUploading(true)
 
     // Simulate animated upload progress
@@ -157,20 +162,16 @@ export default function UploadDrawer({
         ? data.tags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean)
         : []
 
-      // Attach real file instance if available for backend FormData/Multipart compatibility
-      const filePayload = {
-        title: data.title,
-        folder_id: parseInt(data.folder_id, 10),
-        type: data.type,
-        confidential: data.confidentiality === 'Confidentiel' || data.confidentiality === 'Secret',
-        tags: tagArray,
-        description: data.description || '',
-        size_ko: Math.round((files[0]?.size || 350000) / 1024),
-        file: files[0] || null,
-        file_name: files[0]?.name || `${data.title}.${data.type}`,
-      }
+      const uploadData = new FormData()
+      uploadData.append('title', data.title)
+      uploadData.append('folder_id', data.folder_id)
+      uploadData.append('type', data.type)
+      uploadData.append('confidentiality', data.confidentiality)
+      uploadData.append('tags', JSON.stringify(tagArray))
+      uploadData.append('description', data.description || '')
+      uploadData.append('file', files[0])
 
-      const res = await documentsApi.create(filePayload)
+      const res = await documentsApi.create(uploadData)
 
       setIsSuccess(true)
       toast.success(res.message || 'Document téléversé avec succès !')
@@ -354,7 +355,9 @@ export default function UploadDrawer({
                     {...register('folder_id')}
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                   >
-                    <option value="">Sélectionner un dossier...</option>
+                    <option value="">
+                      {folders.length ? 'Sélectionner un dossier...' : 'Aucun dossier disponible'}
+                    </option>
                     {folders.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.name} ({f.department_name})

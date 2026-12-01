@@ -4,15 +4,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CheckCircle2,
   XCircle,
-  Clock,
   LayoutGrid,
   List,
   Eye,
-  FileText,
-  RotateCcw,
-  Sparkles,
-  Building2,
-  ShieldCheck,
   AlertTriangle,
   RefreshCw,
   Search,
@@ -26,7 +20,6 @@ import Button from '@/components/ui/Button'
 import StatusBadge from '@/components/ui/StatusBadge'
 import Avatar from '@/components/ui/Avatar'
 import Skeleton from '@/components/ui/Skeleton'
-import EmptyState from '@/components/ui/EmptyState'
 import RejectModal from '@/components/ui/RejectModal'
 import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
 import VersionReviewDrawer from '@/components/validation/VersionReviewDrawer'
@@ -56,7 +49,7 @@ export default function Validations() {
     queryFn: () => validationsApi.getPending(),
   })
 
-  const rawPendingItems = valRes?.data || []
+  const rawPendingItems = useMemo(() => valRes?.data || [], [valRes?.data])
 
   // ── Optimistic Mutation: Approve ──
   const approveMutation = useMutation({
@@ -64,10 +57,11 @@ export default function Validations() {
       validationsApi.approve(item.id, item.type === 'version' ? { type: 'version' } : {}),
     onMutate: async (item) => {
       // Optimistic update
-      setLocalStatuses((prev) => ({ ...prev, [item.id]: 'validated' }))
+      const nextStatus = user?.role === ROLES.ADMIN_DEPT ? 'forwarded' : 'validated'
+      setLocalStatuses((prev) => ({ ...prev, [item.id]: nextStatus }))
       setProcessedItems((prev) => {
         const filtered = prev.filter((p) => p.id !== item.id)
-        return [...filtered, { ...item, status: 'validated' }]
+        return [...filtered, { ...item, status: nextStatus }]
       })
       if (selectedReviewItem?.id === item.id) {
         setSelectedReviewItem(null)
@@ -121,16 +115,17 @@ export default function Validations() {
     },
   })
 
-  // Group items into the 3 Kanban columns
+  // Group review decisions by stage rather than treating department approval as final.
   const kanbanColumns = useMemo(() => {
     const pending = []
     const validated = []
     const rejected = []
+    const forwarded = []
 
     // 1. Process items from pending query that are not yet decided
     rawPendingItems.forEach((item) => {
       const currentStatus = localStatuses[item.id]
-      if (currentStatus === 'validated' || currentStatus === 'rejected') {
+      if (currentStatus === 'validated' || currentStatus === 'rejected' || currentStatus === 'forwarded') {
         return // handled in processedItems
       }
 
@@ -138,7 +133,7 @@ export default function Validations() {
         const q = searchQuery.toLowerCase()
         if (
           !item.title.toLowerCase().includes(q) &&
-          !item.owner_name?.toLowerCase().includes(q)
+          !(item.submitted_by_name || item.owner_name)?.toLowerCase().includes(q)
         ) {
           return
         }
@@ -153,7 +148,7 @@ export default function Validations() {
         const q = searchQuery.toLowerCase()
         if (
           !item.title.toLowerCase().includes(q) &&
-          !item.owner_name?.toLowerCase().includes(q)
+          !(item.submitted_by_name || item.owner_name)?.toLowerCase().includes(q)
         ) {
           return
         }
@@ -161,9 +156,10 @@ export default function Validations() {
 
       if (item.status === 'validated') validated.push(item)
       else if (item.status === 'rejected') rejected.push(item)
+      else if (item.status === 'forwarded') forwarded.push(item)
     })
 
-    return { pending, validated, rejected }
+    return { pending, validated, rejected, forwarded }
   }, [rawPendingItems, localStatuses, processedItems, searchQuery])
 
   if (isLoading) {
@@ -212,8 +208,8 @@ export default function Validations() {
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {user?.role === ROLES.SUPER_ADMIN
-              ? 'Arbitrage et validation des téléversements des administrateurs de département'
-              : 'Revue et approbation des documents soumis par les employés de votre département'}
+              ? 'Validation finale des documents approuvés par les départements et des téléversements administrateurs'
+              : 'Premier examen des documents soumis par les employés de votre département'}
           </p>
         </div>
 
@@ -261,7 +257,7 @@ export default function Validations() {
 
       {/* ── KANBAN BOARD VIEW ── */}
       {viewMode === 'kanban' ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-start">
           {/* 1. COLUMN: En attente */}
           <div className="space-y-3">
             <div className="flex items-center justify-between px-2">
@@ -293,7 +289,7 @@ export default function Validations() {
                         {/* Top: Type badge & details */}
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <FileTypeIcon type={item.type || 'pdf'} className="h-5 w-5 shrink-0" />
+                            <FileTypeIcon type={item.file_type || 'pdf'} className="h-5 w-5 shrink-0" />
                             <h4 className="font-heading font-bold text-xs text-slate-900 dark:text-white truncate">
                               {item.title}
                             </h4>
@@ -310,9 +306,9 @@ export default function Validations() {
 
                         <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
                           <div className="flex items-center gap-1.5">
-                            <Avatar name={item.owner_name} size="xs" />
+                            <Avatar name={item.submitted_by_name || item.owner_name} size="xs" />
                             <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300 truncate max-w-[100px]">
-                              {item.owner_name}
+                              {item.submitted_by_name || item.owner_name}
                             </span>
                           </div>
                           <span className="text-[10px]">
@@ -349,7 +345,7 @@ export default function Validations() {
                               className="text-xs p-1.5 px-2.5 h-7 font-bold shadow-sm"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-                              Valider
+                              {user?.role === ROLES.ADMIN_DEPT ? 'Transmettre' : 'Valider'}
                             </Button>
                           </div>
                         </div>
@@ -361,7 +357,25 @@ export default function Validations() {
             </div>
           </div>
 
-          {/* 2. COLUMN: Validé (Success column) */}
+          {user?.role === ROLES.ADMIN_DEPT && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between px-2">
+                <h3 className="font-heading font-bold text-xs uppercase tracking-wider text-primary-700 dark:text-primary-300">
+                  Transmis au Super Admin ({kanbanColumns.forwarded.length})
+                </h3>
+              </div>
+              <div className="space-y-3 min-h-[400px] p-2 rounded-2xl bg-primary-50/30 dark:bg-primary-950/10 border border-primary-200/50 dark:border-primary-800/30">
+                {kanbanColumns.forwarded.map((item) => (
+                  <Card key={item.id} className="p-4 space-y-2 border-primary-200 dark:border-primary-900 bg-white dark:bg-slate-900">
+                    <p className="font-heading font-bold text-xs text-slate-900 dark:text-white truncate">{item.title}</p>
+                    <p className="text-[11px] text-slate-500">En attente de validation finale par le Super Administrateur.</p>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Final approval column */}
           <div className="space-y-3">
             <div className="flex items-center justify-between px-2">
               <div className="flex items-center gap-2">
@@ -386,7 +400,7 @@ export default function Validations() {
                       </span>
                       <StatusBadge status="validated" size="sm" />
                     </div>
-                    <p className="text-[11px] text-slate-400">Par {item.owner_name}</p>
+                    <p className="text-[11px] text-slate-400">Par {item.submitted_by_name || item.owner_name}</p>
                   </Card>
                 ))
               )}
@@ -418,7 +432,7 @@ export default function Validations() {
                       </span>
                       <StatusBadge status="rejected" size="sm" />
                     </div>
-                    <p className="text-[11px] text-slate-400">Par {item.owner_name}</p>
+                    <p className="text-[11px] text-slate-400">Par {item.submitted_by_name || item.owner_name}</p>
                   </Card>
                 ))
               )}
@@ -441,13 +455,13 @@ export default function Validations() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                {rawPendingItems.map((item) => {
+                {rawPendingItems.filter((item) => !localStatuses[item.id]).map((item) => {
                   const status = localStatuses[item.id] || 'pending'
                   return (
                     <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
-                          <FileTypeIcon type={item.type || 'pdf'} className="h-4 w-4" />
+                          <FileTypeIcon type={item.file_type || 'pdf'} className="h-4 w-4" />
                           <span className="font-semibold text-slate-900 dark:text-white">
                             {item.title}
                           </span>
@@ -455,8 +469,8 @@ export default function Validations() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <Avatar name={item.owner_name} size="xs" />
-                          <span>{item.owner_name}</span>
+                          <Avatar name={item.submitted_by_name || item.owner_name} size="xs" />
+                          <span>{item.submitted_by_name || item.owner_name}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3">
@@ -496,7 +510,7 @@ export default function Validations() {
                               onClick={() => approveMutation.mutate(item)}
                               className="h-7 text-xs font-bold"
                             >
-                              Valider
+                              {user?.role === ROLES.ADMIN_DEPT ? 'Transmettre' : 'Valider'}
                             </Button>
                           </>
                         )}

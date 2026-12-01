@@ -57,93 +57,53 @@ export default function FloatingActionBar({
   if (selectedCount === 0) return null
 
   // 1. TÉLÉCHARGEMENT RÉEL (Génère et télécharge les fichiers sélectionnés)
-  const handleDownload = () => {
+  const handleDownload = async () => {
     try {
-      if (selectedDocuments && selectedDocuments.length > 0) {
-        selectedDocuments.forEach((doc, idx) => {
-          setTimeout(() => {
-            const content = `=== DOCUMENT GED ===\nTitre: ${doc.title}\nVersion: ${doc.version || 'v1'}\nStatut: ${doc.status}\nDossier: ${doc.folder_name || 'Général'}\nDate: ${new Date().toLocaleDateString('fr-FR')}\nDescription: ${doc.description || 'Document archivé sur la plateforme GED.'}\n`
-            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url
-            a.download = `${doc.title.replace(/[^a-zA-Z0-9_\-\.]/g, '_')}.txt`
-            document.body.appendChild(a)
-            a.click()
-            document.body.removeChild(a)
-            URL.revokeObjectURL(url)
-          }, idx * 250)
-        })
-        toast.success(`Téléchargement de ${selectedCount} fichier(s) lancé !`)
-      } else {
-        const blob = new Blob([`Archive GED - ${selectedCount} document(s)`], { type: 'text/plain;charset=utf-8' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `documents-ged-${Date.now()}.txt`
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-        toast.success(`Téléchargement de ${selectedCount} fichier(s) lancé !`)
+      if (!selectedDocuments.length) {
+        toast.error('Aucun document sélectionné pour le téléchargement.')
+        return
       }
-    } catch {
-      toast.error('Erreur lors du téléchargement.')
+      for (const [index, doc] of selectedDocuments.entries()) {
+        const file = await documentsApi.download(doc.id)
+        const url = URL.createObjectURL(file)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = doc.latest_version?.file_name || `${doc.title}.${doc.type || 'bin'}`
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+        if (index < selectedDocuments.length - 1) {
+          await new Promise((resolve) => window.setTimeout(resolve, 250))
+        }
+      }
+      toast.success(`Téléchargement de ${selectedDocuments.length} fichier(s) lancé.`)
+    } catch (error) {
+      toast.error(error?.message || 'Erreur lors du téléchargement.')
     }
   }
 
-  // 2. IMPRESSION RÉELLE (Ouvre la boîte d'impression native du navigateur)
-  const handlePrint = () => {
-    const printWindow = window.open('', '_blank', 'width=800,height=600')
-    if (!printWindow) {
-      toast.error("Veuillez autoriser les popups pour l'impression.")
+  const handlePrint = async () => {
+    if (!selectedDocuments.length) {
+      toast.error('Aucun document sélectionné pour l’impression.')
       return
     }
-
-    const docsHtml = (selectedDocuments.length > 0 ? selectedDocuments : Array.from({ length: selectedCount }, (_, i) => ({
-      title: `Document ${i + 1}`,
-      version: 'v1',
-      status: 'validé',
-    }))).map((doc) => `
-      <div style="page-break-after: always; padding: 40px; font-family: system-ui, sans-serif; line-height: 1.6;">
-        <div style="border-bottom: 2px solid #5252e0; padding-bottom: 12px; margin-bottom: 24px;">
-          <h1 style="color: #1e1b4b; margin: 0; font-size: 24px;">${doc.title || 'Document'}</h1>
-          <p style="color: #64748b; margin: 4px 0 0 0; font-size: 13px;">Plateforme GED Entreprise • Imprimé le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</p>
-        </div>
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
-          <p><strong>Statut :</strong> <span style="text-transform: capitalize;">${doc.status || 'Archivé'}</span></p>
-          <p><strong>Version :</strong> ${doc.version || 'v1'}</p>
-          <p><strong>Taille :</strong> ${doc.size || '350 Ko'}</p>
-        </div>
-        <div style="font-size: 14px; color: #334155;">
-          <p>Ce document est certifié conforme au registre d'archivage électronique sécurisé.</p>
-          <p style="margin-top: 40px; border-top: 1px dashed #cbd5e1; padding-top: 12px; font-size: 11px; color: #94a3b8;">Identifiant unique : DOC-${Math.random().toString(36).substring(2, 9).toUpperCase()} • Confidentiel</p>
-        </div>
-      </div>
-    `).join('')
-
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Impression Documents GED</title>
-          <style>
-            @media print { body { margin: 0; } }
-          </style>
-        </head>
-        <body>
-          ${docsHtml}
-          <script>
-            window.onload = function() {
-              window.print();
-              window.onafterprint = function() { window.close(); };
-            };
-          </script>
-        </body>
-      </html>
-    `)
-    printWindow.document.close()
-    toast.info("Fenêtre d'impression générée.")
+    try {
+      for (const doc of selectedDocuments) {
+        const file = await documentsApi.download(doc.id)
+        const url = URL.createObjectURL(file)
+        const printWindow = window.open(url, '_blank')
+        if (!printWindow) {
+          URL.revokeObjectURL(url)
+          toast.error("Autorisez les fenêtres contextuelles pour imprimer les documents.")
+          return
+        }
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      }
+      toast.success('Les documents sont ouverts pour impression depuis votre navigateur.')
+    } catch (error) {
+      toast.error(error?.message || 'Impossible de préparer les documents à imprimer.')
+    }
   }
 
   // 3. DÉPLACER VERS UN DOSSIER (2 étapes : Département -> Dossier)

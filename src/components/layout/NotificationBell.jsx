@@ -9,12 +9,14 @@ import {
   FileText,
   AlertTriangle,
   Clock,
-  Sparkles,
 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { notificationsApi } from '@/api/notifications'
 import { store } from '@/mocks/db'
+import { useAuth } from '@/hooks/useAuth'
+import { ROLES } from '@/constants/roles'
+import { toast } from 'sonner'
 
 function timeAgo(dateString) {
   if (!dateString) return ''
@@ -50,8 +52,9 @@ export default function NotificationBell() {
   const menuRef = useRef(null)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { user } = useAuth()
 
-  const { data: notificationsRes, refetch } = useQuery({
+  const { data: notificationsRes, isError, refetch } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => notificationsApi.getAll(),
     refetchInterval: 10000,
@@ -65,7 +68,7 @@ export default function NotificationBell() {
     if (import.meta.env.VITE_USE_MOCK !== 'true') return
 
     const timer = setInterval(() => {
-      if (store && store.notifications) {
+      if (user?.id && store?.notifications) {
         const sampleTitles = [
           'Nouveau document soumis',
           'Demande d\'accès temporaire reçue',
@@ -74,7 +77,7 @@ export default function NotificationBell() {
         const randomTitle = sampleTitles[Math.floor(Math.random() * sampleTitles.length)]
         const newNotif = {
           id: store.ids.notification++,
-          user_id: 1, // notify admin / current session
+          user_id: user.id,
           type: 'validation_request',
           title: randomTitle,
           message: 'Une nouvelle action requiert votre attention sur la GED.',
@@ -93,7 +96,7 @@ export default function NotificationBell() {
     }, 45000)
 
     return () => clearInterval(timer)
-  }, [queryClient])
+  }, [queryClient, user?.id])
 
   // Close when clicking outside
   useEffect(() => {
@@ -107,20 +110,31 @@ export default function NotificationBell() {
   }, [])
 
   const handleMarkAllRead = async () => {
-    await notificationsApi.markAsRead()
-    refetch()
+    try {
+      await notificationsApi.markAsRead()
+      await refetch()
+    } catch (error) {
+      toast.error(error?.message || 'Impossible de marquer les notifications comme lues.')
+    }
   }
 
   const handleNotificationClick = async (notif) => {
-    if (!notif.read) {
-      await notificationsApi.markAsRead({ id: notif.id })
-      refetch()
+    try {
+      if (!notif.read) {
+        await notificationsApi.markAsRead({ id: notif.id })
+        await refetch()
+      }
+    } catch (error) {
+      toast.error(error?.message || 'Impossible de mettre à jour la notification.')
+      return
     }
     setOpen(false)
     if (notif.related_type === 'document' && notif.related_id) {
       navigate(`/documents/${notif.related_id}`)
     } else if (notif.related_type === 'cross_dept_request') {
-      navigate('/cross-dept')
+      navigate(user?.role === ROLES.SUPER_ADMIN ? '/cross-dept-requests' : '/cross-dept')
+    } else if (notif.related_type === 'access_grant') {
+      navigate(user?.role === ROLES.EMPLOYE ? '/my-access' : '/grant-access')
     } else {
       navigate('/notifications')
     }
@@ -187,7 +201,20 @@ export default function NotificationBell() {
 
             {/* List */}
             <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60">
-              {notifications.length === 0 ? (
+              {isError ? (
+                <div role="alert" className="p-4 text-center">
+                  <p className="mb-2 text-xs text-rose-600 dark:text-rose-400">
+                    Impossible de charger les notifications.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => refetch()}
+                    className="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
+                  >
+                    Réessayer
+                  </button>
+                </div>
+              ) : notifications.length === 0 ? (
                 <div className="py-8 text-center text-xs text-slate-400">
                   Aucune notification pour le moment.
                 </div>

@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useSearchParams, Link } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Search,
   Filter,
@@ -13,19 +13,14 @@ import {
   RefreshCw,
   FileText,
   X,
-  Calendar,
   Layers,
-  ArrowUpDown,
 } from 'lucide-react'
-import { toast } from 'sonner'
 import { documentsApi } from '@/api/documents'
 import { foldersApi } from '@/api/folders'
 import { accessGrantsApi } from '@/api/accessGrants'
 import { useAuth } from '@/hooks/useAuth'
 
 import Button from '@/components/ui/Button'
-import Input from '@/components/ui/Input'
-import Select from '@/components/ui/Select'
 import Card from '@/components/ui/Card'
 import DataTable from '@/components/ui/DataTable'
 import StatusBadge from '@/components/ui/StatusBadge'
@@ -33,7 +28,6 @@ import ExpiryBadge from '@/components/ui/ExpiryBadge'
 import Avatar from '@/components/ui/Avatar'
 import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
-import Modal from '@/components/ui/Modal'
 
 import FolderTree from '@/components/folders/FolderTree'
 import DocumentCard from '@/components/documents/DocumentCard'
@@ -113,7 +107,7 @@ export default function Documents() {
     queryKey: ['folders'],
     queryFn: () => foldersApi.getAll(),
   })
-  const folders = foldersRes?.data || []
+  const folders = useMemo(() => foldersRes?.data || [], [foldersRes])
 
   // ── Fetch documents ──
   const {
@@ -132,24 +126,35 @@ export default function Documents() {
         per_page: 100,
       }),
   })
-  const documents = docsRes?.data?.items || []
+  const documents = useMemo(() => docsRes?.data?.items || [], [docsRes])
 
   // ── Fetch user access grants (to tag temporary expiry badges) ──
   const { data: grantsRes } = useQuery({
     queryKey: ['access-grants'],
     queryFn: () => accessGrantsApi.getAll(),
   })
-  const accessGrants = grantsRes?.data || []
+  const accessGrants = useMemo(() => grantsRes?.data || [], [grantsRes])
 
   const grantMap = useMemo(() => {
     const map = {}
     accessGrants.forEach((g) => {
       if (g.user_id === user?.id) {
-        map[g.document_id] = g.expires_at
+        if (g.scope === 'department') {
+          documents
+            .filter((document) => document.department_id === g.department_id)
+            .forEach((document) => {
+              map[document.id] = g.expires_at
+            })
+        } else {
+          map[g.document_id] = g.expires_at
+        }
       }
     })
+    documents.forEach((document) => {
+      if (document.access_expires_at) map[document.id] = document.access_expires_at
+    })
     return map
-  }, [accessGrants, user?.id])
+  }, [accessGrants, documents, user?.id])
 
   // Active folder details for breadcrumb
   const activeFolder = useMemo(() => {
@@ -170,49 +175,6 @@ export default function Documents() {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
     )
-  }
-
-  const handleSelectAll = () => {
-    if (selectedIds.length === sortedDocs.length) {
-      setSelectedIds([])
-    } else {
-      setSelectedIds(sortedDocs.map((d) => d.id))
-    }
-  }
-
-  // ── Upload Document Mutation ──
-  const [newTitle, setNewTitle] = useState('')
-  const [newFolderId, setNewFolderId] = useState(folderParam || '')
-  const [newType, setNewType] = useState('pdf')
-  const [newConfidential, setNewConfidential] = useState(false)
-
-  const createDocMutation = useMutation({
-    mutationFn: (data) => documentsApi.create(data),
-    onSuccess: (res) => {
-      toast.success(res.message || 'Document téléversé avec succès (en attente de validation).')
-      setShowUploadModal(false)
-      setNewTitle('')
-      queryClient.invalidateQueries({ queryKey: ['documents'] })
-      queryClient.invalidateQueries({ queryKey: ['folders'] })
-    },
-    onError: (err) => {
-      toast.error(err?.message || 'Erreur lors de la création du document.')
-    },
-  })
-
-  const handleCreateDocument = (e) => {
-    e.preventDefault()
-    if (!newTitle.trim() || !newFolderId) {
-      toast.error('Veuillez renseigner le titre et le dossier de destination.')
-      return
-    }
-    createDocMutation.mutate({
-      title: newTitle.trim(),
-      folder_id: parseInt(newFolderId, 10),
-      type: newType,
-      confidential: newConfidential,
-      size_ko: 320,
-    })
   }
 
   // DataTable column definitions for List view
@@ -310,10 +272,7 @@ export default function Documents() {
         {/* Upload Button */}
         <Button
           variant="primary"
-          onClick={() => {
-            setNewFolderId(folderParam || (folders[0]?.id || ''))
-            setShowUploadModal(true)
-          }}
+          onClick={() => setShowUploadModal(true)}
           className="shadow-sm font-semibold"
         >
           <Plus className="h-4 w-4 mr-1.5" />

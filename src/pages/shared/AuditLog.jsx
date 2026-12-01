@@ -1,22 +1,16 @@
 import { useState, useMemo, Fragment } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
 import {
   ShieldAlert,
   Search,
   Download,
-  Filter,
   ChevronDown,
   ChevronRight,
-  User,
-  Monitor,
   Laptop,
-  ArrowRight,
-  Calendar,
   Building2,
   Activity,
   RefreshCw,
-  Clock,
   Layers,
 } from 'lucide-react'
 import { auditApi } from '@/api/audit'
@@ -25,8 +19,6 @@ import { useAuth } from '@/hooks/useAuth'
 import { ROLES } from '@/constants/roles'
 import PageHeader from '@/components/ui/PageHeader'
 import Button from '@/components/ui/Button'
-import Input from '@/components/ui/Input'
-import Select from '@/components/ui/Select'
 import Badge from '@/components/ui/Badge'
 import EmptyState from '@/components/ui/EmptyState'
 import Skeleton from '@/components/ui/Skeleton'
@@ -59,6 +51,49 @@ const ACTION_LABELS = {
   'security.password_change': { label: 'Changement mdp', color: 'warning' },
   'security.session_revoke': { label: 'Révocation session', color: 'danger' },
   'security.sessions_revoke_all': { label: 'Révocation globale', color: 'danger' },
+}
+
+const ACTION_DESCRIPTIONS = {
+  'document.upload': 'Document ajouté',
+  'document.validate': 'Document validé',
+  'document.reject': 'Document refusé',
+  'document.update': 'Document modifié',
+  'document.delete': 'Document placé dans la corbeille',
+  'document.version_create': 'Nouvelle version soumise',
+  'document.version_approve': 'Nouvelle version validée',
+  'document.version_reject': 'Nouvelle version refusée',
+  'document.restore': 'Document restauré',
+  'document.permanent_delete': 'Document supprimé définitivement',
+  'document.delete_request': 'Suppression demandée',
+  'access.grant': 'Accès accordé',
+  'access.extend': 'Accès prolongé',
+  'access.revoke': 'Accès révoqué',
+  'cross_dept.create': 'Accès inter-département demandé',
+  'cross_dept.approve': 'Demande inter-département approuvée',
+  'cross_dept.reject': 'Demande inter-département refusée',
+  'auth.login': 'Connexion effectuée',
+  'user.create': 'Compte créé',
+  'user.update': 'Compte modifié',
+  'department.create': 'Département créé',
+  'department.update': 'Département modifié',
+  'folder.create': 'Dossier créé',
+  'folder.update': 'Dossier modifié',
+  'profile.update': 'Profil modifié',
+  'security.password_change': 'Mot de passe modifié',
+  'security.session_revoke': 'Session déconnectée',
+  'security.sessions_revoke_all': 'Autres sessions déconnectées',
+}
+
+function getAuditDescription(entry) {
+  const changes = entry.after_state || entry.metadata?.changes || {}
+  const action = ACTION_DESCRIPTIONS[entry.action] || 'Modification effectuée'
+  const subject = entry.document_title || changes.title || changes.name
+  if (subject) return `${action} : ${subject}`
+
+  if (entry.details && !entry.details.trim().startsWith('{')) {
+    return entry.details.replace(/\s+/g, ' ').trim()
+  }
+  return action
 }
 
 export default function AuditLog() {
@@ -193,7 +228,7 @@ export default function AuditLog() {
         e.user_role || '',
         `"${(e.department_name || '').replace(/"/g, '""')}"`,
         `"${(ACTION_LABELS[e.action]?.label || e.action).replace(/"/g, '""')}"`,
-        `"${(e.details || '').replace(/"/g, '""')}"`,
+        `"${getAuditDescription(e).replace(/"/g, '""')}"`,
         `"${(e.document_title || '').replace(/"/g, '""')}"`,
         e.ip_address || '',
         `"${(e.user_agent || '').replace(/"/g, '""')}"`,
@@ -454,14 +489,16 @@ export default function AuditLog() {
                               {actionInfo.label}
                             </Badge>
                           </td>
-                          <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300 max-w-xs truncate">
-                            {entry.details}
+                          <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300 max-w-xs">
+                            <p className="truncate" title={getAuditDescription(entry)}>
+                              {getAuditDescription(entry)}
+                            </p>
                           </td>
                           <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
                             {entry.department_name || '—'}
                           </td>
                           <td className="py-3.5 px-4 text-right font-mono text-[11px] text-slate-400">
-                            {entry.ip_address || '127.0.0.1'}
+                            {entry.ip_address || 'Non enregistrée'}
                           </td>
                         </tr>
 
@@ -483,10 +520,10 @@ export default function AuditLog() {
                                       Poste & Environnement
                                     </div>
                                     <p className="text-xs text-slate-700 dark:text-slate-300 break-all font-mono">
-                                      {entry.user_agent || 'Navigateur standard (non précisé)'}
+                                      {entry.user_agent || 'Non enregistré'}
                                     </p>
                                     <p className="text-[11px] text-slate-500">
-                                      Adresse IP : <span className="font-mono">{entry.ip_address || 'Interne'}</span>
+                                      Adresse IP : <span className="font-mono">{entry.ip_address || 'Non enregistrée'}</span>
                                     </p>
                                   </div>
 
@@ -514,24 +551,9 @@ export default function AuditLog() {
                                       <Activity className="h-3.5 w-3.5" />
                                       Détail des modifications
                                     </div>
-                                    {entry.before_state || entry.after_state ? (
-                                      <div className="text-[11px] space-y-1 font-mono">
-                                        {entry.before_state && (
-                                          <div className="text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 p-1.5 rounded-lg border border-rose-100 dark:border-rose-900/40">
-                                            - Avant : {JSON.stringify(entry.before_state)}
-                                          </div>
-                                        )}
-                                        {entry.after_state && (
-                                          <div className="text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 p-1.5 rounded-lg border border-emerald-100 dark:border-emerald-900/40">
-                                            + Après : {JSON.stringify(entry.after_state)}
-                                          </div>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <p className="text-xs text-slate-500 italic">
-                                        Aucun diff d'état enregistré pour cette action.
-                                      </p>
-                                    )}
+                                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                                      {getAuditDescription(entry)}
+                                    </p>
                                   </div>
                                 </div>
                               </motion.div>
